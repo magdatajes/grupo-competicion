@@ -39,6 +39,15 @@ pre{white-space:pre-wrap;font:inherit;margin:4px 0}
 .cal .day{min-height:64px}
 .cal .day.out{background:transparent;border-color:transparent}
 .cal .day b.n{display:block;font-size:13px}.warn{color:var(--wa)}
+.week{grid-template-columns:repeat(7,minmax(300px,1fr));gap:12px;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.week>.day7{scroll-snap-align:start}
+.day7{border:2px solid var(--mu);border-radius:8px;padding:10px}
+.day7 h3{font-size:15px;border-bottom:2px solid var(--ac);padding-bottom:4px;margin-bottom:6px}
+.tt{border:2px solid var(--mu);margin:8px 0}
+.tt th,.tt td{border:1px solid var(--mu);padding:5px 7px}
+.tt th{background:var(--ac2);color:var(--ac);font-weight:600}
+.tt td:first-child{width:90px}
+.hint{font-size:13px;margin:0 0 6px}
 </style></head><body><div id="app">Cargando…</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -53,7 +62,7 @@ const fm=(s,o)=>pd(s).toLocaleDateString('es',o||{day:'numeric',month:'short'});
 const dd=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
 const cw=()=>[...PLAN].reverse().find(p=>p.f<=iso(new Date()))||PLAN[0];
 const now=new Date();
-const S={tab:'inicio',alumnos:[],comps:[],clases:{},bib:[],wk:PLAN.indexOf(cw()),cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
+const S={tab:'inicio',nw:1,alumnos:[],comps:[],clases:{},bib:[],wk:PLAN.indexOf(cw()),cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
 let sb=null,sess=null,isCoach=false;
 const CL=k=>S.clases[k]||DAYS[k]||{};
 const $=s=>document.querySelector(s);
@@ -69,7 +78,7 @@ const save=(k,p)=>{const c={items:[],...CL(k),...p};S.clases[k]=c;W('clases',k,c
 
 function vInicio(){const t=iso(new Date()),w=cw(),cl=CL(t);
  const nx=S.comps.filter(c=>c.fecha>=t).sort((a,b)=>a.fecha.localeCompare(b.fecha))[0];
- const imp=isCoach&&(!S.comps.some(c=>c.id[0]==='w')||!S.bib.length)?`<div class=card><h3>Primer uso</h3><p class=mu>Carga las competiciones de la hoja semanal y los circuitos de fuerza de tu Excel.</p><button class=pri data-act=imp>Importar del Excel</button></div>`:'';
+ const imp=isCoach?`<div class=card><h3>${S.comps.some(c=>c.id[0]==='w')?'Importar del Excel (actualizar)':'Primer uso'}</h3><p class=mu>Carga las competiciones de la hoja semanal y los circuitos de fuerza. Sustituye lo importado antes; lo que añadiste a mano se conserva.</p><button class=pri data-act=imp>Importar del Excel</button></div>`:'';
  return imp+`<div class=grid>
  <div class=card><h3>Próxima competición</h3>${nx?`<p class=big>${esc(nx.nombre)}</p><p class=mu>${fm(nx.fecha,{day:'numeric',month:'long'})} · en ${dd(nx.fecha,t)} días</p>`:'<p class=mu>Sin competiciones en el calendario.</p>'}</div>
  <div class=card><h3>Semana ${w.sem}</h3><p class=big>${esc(w.meso)||'Sin ciclo definido'}</p><p class=mu>${esc(w.mic)}${w.macro?' · '+esc(w.macro):''}${w.fl?' · '+w.fl+' flechas':''}</p>${w.obj?`<pre class=mu>${esc(w.obj)}</pre>`:''}</div>
@@ -77,15 +86,19 @@ function vInicio(){const t=iso(new Date()),w=cw(),cl=CL(t);
  ${isCoach?`<div class=card><h3>Arqueros</h3><p class=big>${S.alumnos.length}</p></div>`:''}</div>`}
 
 const PAR=s=>{const m=/^(?:(.*?) — )?([\d.]+)×([\d.]+)(?: a ([\d.]+) m)?$/.exec(s);return m?{ex:m[1]||'',ser:m[2],fl:m[3],m:m[4]||''}:{ex:s,ser:'',fl:'',m:''}};
-function vPlan(){const w=PLAN[S.wk]||cw(),s=pd(w.f);
- let h=`<div class=bar><select data-act=wk>${PLAN.map((p,i)=>`<option value=${i} ${p===w?'selected':''}>Sem ${p.sem} · ${fm(p.f)}</option>`).join('')}</select></div>
- <div class=card><b>${esc(w.meso)||'Sin ciclo definido'}</b> · ${esc(w.mic)}${w.macro?' · '+esc(w.macro):''}${w.fl?` · ${w.fl} flechas`:''} ${S.comps.filter(c=>c.fecha<=iso(add(s,6))&&(c.fin||c.fecha)>=w.f).map(c=>`<span class=tag>${esc(c.nombre)}</span>`).join(' ')}${w.obj?`<pre class=mu>${esc(w.obj)}</pre>`:''}</div>`;
- h+='<div class=week>';
- for(let i=0;i<7;i++){const k=iso(add(s,i)),c=CL(k),it=c.items||[];
-  const tb=it.length?`<table class=tt><thead><tr><th>Series×fl.</th><th>Metros</th><th>Ejercicio</th></tr></thead><tbody>${it.map((x,j)=>{const p=PAR(x);return `<tr><td>${p.ser?esc(p.ser)+'×'+esc(p.fl):''}</td><td>${esc(p.m)}</td><td>${esc(p.ex)}${isCoach?` <button class=x data-act=rm data-k=${k} data-j=${j}>✕</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class=mu>Sin ejercicios</p>';
-  h+=`<div class=day7><h3>${D[i]} ${fm(k)}</h3>${c.ses?`<span class=tag>${esc(c.ses)}</span> `:''}${c.flechas?`<span class=tag>${esc(c.flechas)} flechas</span>`:''}${tb}${c.fis?`<p><span class=mu>Físico:</span> ${esc(c.fis)}</p>`:''}${isCoach?`<div class=row><input list=ej placeholder="Añadir ejercicio" data-new=${k}><button data-act=ad data-k=${k}>+</button></div><div class=row><input placeholder="Físico" value="${esc(c.fis||'')}" data-fi=${k}></div><div class=row><input type=number placeholder="Flechas" value="${esc(c.flechas||'')}" data-fl=${k}><input placeholder="Notas" value="${esc(c.notas||'')}" data-nt=${k}></div>`:(c.notas?`<p class=mu>${esc(c.notas)}</p>`:'')}</div>`}
- h+='</div>';
-
+function vPlan(){
+ const n=S.nw||1,base=PLAN[S.wk]||cw(),L=[...new Set(PLAN.map(p=>p.meso).filter(Boolean))],COL=['#1f6f4a','#2f5fa8','#8a4fb0','#b4441f','#0f7c86','#8c6d12'];
+ let h=`<div class=bar><select data-act=wk>${PLAN.map((p,i)=>`<option value=${i} ${p.f===base.f?'selected':''}>Sem ${p.sem} · ${fm(p.f)}</option>`).join('')}</select><select data-act=nw>${[1,2,3].map(x=>`<option value=${x} ${x===n?'selected':''}>${x} ${x>1?'semanas':'semana'}</option>`).join('')}</select></div>
+ <p class="mu hint">Desliza a los lados para ver toda la semana →</p>`;
+ for(let j=0;j<n&&S.wk+j<PLAN.length;j++){
+  const w=PLAN[S.wk+j],s=pd(w.f),comps=S.comps.filter(c=>c.fecha<=iso(add(s,6))&&(c.fin||c.fecha)>=w.f);
+  h+=`<div class=wbar style="margin-top:14px"><b>Semana ${w.sem} · ${fm(w.f,{day:'numeric',month:'long'})}</b>${w.meso?` <span class=wb style="background:${COL[L.indexOf(w.meso)%COL.length]}">${esc(w.meso)}</span>`:''}<span class=wb2>Microciclo: <b>${esc(w.mic)||'—'}</b></span>${w.fl?`<span class=tag>${w.fl} flechas</span>`:''}${comps.map(c=>`<span class=tag>${esc(c.nombre)}</span>`).join('')}</div>`;
+  h+='<div class=week>';
+  for(let i=0;i<7;i++){const k=iso(add(s,i)),c=CL(k),it=c.items||[];
+   const tb=it.length?`<table class=tt><thead><tr><th>Series×fl.</th><th>Metros</th><th>Ejercicio</th></tr></thead><tbody>${it.map((x,q)=>{const p=PAR(x);return `<tr><td>${p.ser?esc(p.ser)+'×'+esc(p.fl):''}</td><td>${esc(p.m)}</td><td>${esc(p.ex)}${isCoach?` <button class=x data-act=rm data-k=${k} data-j=${q}>✕</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class=mu>Sin ejercicios</p>';
+   h+=`<div class=day7><h3>${D[i]} ${fm(k)}</h3>${c.ses?`<span class=tag>${esc(c.ses)}</span> `:''}${c.flechas?`<span class=tag>${esc(c.flechas)} flechas</span>`:''}${tb}${c.fis?`<p><span class=mu>Físico:</span> ${esc(c.fis)}</p>`:''}${isCoach?`<div class=row><input list=ej placeholder="Añadir ejercicio" data-new=${k}><button data-act=ad data-k=${k}>+</button></div><div class=row><input placeholder="Físico" value="${esc(c.fis||'')}" data-fi=${k}></div><div class=row><input type=number placeholder="Flechas" value="${esc(c.flechas||'')}" data-fl=${k}><input placeholder="Notas" value="${esc(c.notas||'')}" data-nt=${k}></div>`:(c.notas?`<p class=mu>${esc(c.notas)}</p>`:'')}</div>`}
+  h+='</div>';
+ }
  const ej=[...new Set(S.bib.map(b=>b.titulo))];
  return h+`<datalist id=ej>${ej.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
 
@@ -165,6 +178,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  render(true)});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.act==='wk'){S.wk=+t.value;render(true)}
+ else if(t.dataset.act==='nw'){S.nw=+t.value;render(true)}
  else if(t.dataset.fl)save(t.dataset.fl,{flechas:t.value});
  else if(t.dataset.fi)save(t.dataset.fi,{fis:t.value});
  else if(t.dataset.nt)save(t.dataset.nt,{notas:t.value})});
