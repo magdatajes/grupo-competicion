@@ -53,6 +53,13 @@ pre{white-space:pre-wrap;font:inherit;margin:4px 0}
 .tt tr[data-dk]:hover{background:var(--ac2)}
 .tt tr.drg{opacity:.4}
 .tt td button.x{padding:0 3px;font-size:12px}
+.eqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:6px 0}
+.eqbox{border:2px solid var(--mu);border-radius:8px;padding:8px 10px}
+.eqbox b{display:block;color:var(--ac);border-bottom:1px solid var(--bd);margin-bottom:4px}
+.eqbox label{display:block;font-size:12px;margin-top:4px}
+.eqbox input{width:100%;margin:2px 0 0}
+body[data-tab=plan] #app{max-width:none}
+.week{grid-template-columns:repeat(7,minmax(240px,1fr))}
 </style></head><body><div id="app">Cargando…</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -75,7 +82,7 @@ const $=s=>document.querySelector(s);
 const TB={clases:'clases',comps:'competiciones',alumnos:'alumnos',biblioteca:'biblioteca'};
 const toRow=(c,id,o)=>c==='clases'?{fecha:id,items:o.items||[],flechas:o.flechas||'',fis:o.fis||'',notas:o.notas||'',ses:o.ses||''}
  :c==='comps'?{id,nombre:o.nombre,fecha:o.fecha,fin:o.fin||null}
- :c==='alumnos'?{id,nombre:o.nombre,cat:o.cat||'',arco:o.arco||'',material:o.material||'',contacto:o.contacto||'',notas:o.notas||'',email:(o.email||'').trim().toLowerCase()||null}
+ :c==='alumnos'?{id,nombre:o.nombre,cat:o.cat||'',arco:o.arco||'',material:o.material||'',equipo:o.equipo||{},contacto:o.contacto||'',notas:o.notas||'',email:(o.email||'').trim().toLowerCase()||null}
  :{id,cat:o.cat,titulo:o.titulo,descr:o.desc||''};
 let lt;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,200)};
 const W=async(c,id,o)=>{const{error}=await sb.from(TB[c]).upsert(toRow(c,id,o));if(error){console.error(error);alert('No se pudo guardar: '+error.message)}else reload()};
@@ -124,17 +131,22 @@ function vCal(){const{y,m}=S.cal,f=new Date(y,m,1),off=(f.getDay()+6)%7,n=new Da
  ${isCoach?'<p class=mu>Toca un día para añadir una competición. Toca un día para añadir una competición.</p>':''}
  <h3>Competiciones</h3>${up.map(x=>`<div class=card>${fm(x.fecha,{day:'numeric',month:'long',year:'numeric'})}${x.fin?' – '+fm(x.fin,{day:'numeric',month:'long'}):''} · ${esc(x.nombre)}${isCoach?` <button class=x data-act=dc data-id=${x.id}>✕</button>`:''}</div>`).join('')||'<p class=mu>Aún no hay competiciones.</p>'}`}
 
-const fAl=[['nombre','Nombre'],['cat','Categoría'],['arco','Arco (tipo, libras…)'],['material','Material'],['contacto','Contacto']];
+const fAl=[['nombre','Nombre'],['cat','Categoría'],['arco','Arco (tipo, libras…)'],['contacto','Contacto']];
+const EQ=[['cuerpo','Cuerpo',[['tamano','Tamaño']]],['palas','Palas',[['libras','Libras'],['tamano','Tamaño']]],['cuerda','Cuerda',[['hilos','Hilos'],['material','Material']]],['flechas','Flechas',[['modelo','Modelo'],['spine','Spine']]]];
+const eqv=(e,g,c)=>esc((((e||{})[g])||{})[c]||'');
+const eqForm=f=>`<h3>Material</h3><div class=eqgrid>${EQ.map(([g,l,cs])=>`<div class=eqbox><b>${l}</b>${cs.map(([c,cl])=>`<label class=mu>${cl}</label><input data-e="${g}.${c}" value="${eqv(f.equipo,g,c)}">`).join('')}</div>`).join('')}</div>`;
+const eqShow=e=>{const cajas=EQ.map(([g,l,cs])=>{const filas=cs.map(([c,cl])=>{const v=(((e||{})[g])||{})[c];return v?`<p><span class=mu>${cl}:</span> ${esc(v)}</p>`:''}).join('');return filas?`<div class=eqbox><b>${l}</b>${filas}</div>`:''}).join('');return cajas?`<h3>Material</h3><div class=eqgrid>${cajas}</div>`:''};
 function vAlumnos(){
  if(S.ed==='al'){const f=S.f;return `<div class="card f"><h3>${f._id?'Editar ficha':'Nueva ficha'}</h3>${fAl.map(([k,l])=>`<input data-f=${k} placeholder="${l}" value="${esc(f[k])}">`).join('')}
+  ${eqForm(f)}
   <textarea data-f=notas rows=3 placeholder="Notas para el arquero">${esc(f.notas)}</textarea>
   <h3>Acceso del arquero</h3><p class=mu>Correo con el que se registrará. Verá su ficha y el planning en cuanto cree su cuenta.</p><input data-f=email type=email placeholder="Correo del arquero" value="${esc(f.email)}">
   <div class=row><button class=pri data-act=sa>Guardar</button><button data-act=cx>Cancelar</button>${f._id?'<button data-act=da class=warn>Borrar</button>':''}</div></div>`}
  return `<div class=bar><h3>Arqueros</h3><button class=pri data-act=na>+ Nuevo</button></div>`+(S.alumnos.map(a=>`<div class=card data-act=ea data-id=${a.id}><b>${esc(a.nombre)}</b> ${a.cat?`<span class=tag>${esc(a.cat)}</span>`:''}${a.user_id?' <span class=tag>registrado</span>':a.email?' <span class=tag>pendiente de registro</span>':''}<p class=mu>${esc(a.arco)}</p></div>`).join('')||'<p class=mu>Aún no hay fichas.</p>')}
 
 function vFicha(){const a=S.alumnos[0];if(!a)return '<div class=card><p class=mu>Todavía no tienes ficha. Pídele a tu entrenador que la cree con tu correo.</p></div>';
- if(S.ed==='mi'){const f=S.f;return `<div class="card f"><h3>Editar mi ficha</h3>${fAl.map(([k,l])=>`<input data-f=${k} placeholder="${l}" value="${esc(f[k])}">`).join('')}<div class=row><button class=pri data-act=sm>Guardar</button><button data-act=cx>Cancelar</button></div></div>`}
- return `<div class=card><div class=bar><p class=big>${esc(a.nombre)}</p><button data-act=em>Editar</button></div>${fAl.slice(1).map(([k,l])=>a[k]?`<p><span class=mu>${l}:</span> ${esc(a[k])}</p>`:'').join('')}${a.notas?`<h3>Notas del entrenador</h3><pre>${esc(a.notas)}</pre>`:''}</div>`}
+ if(S.ed==='mi'){const f=S.f;return `<div class="card f"><h3>Editar mi ficha</h3>${fAl.map(([k,l])=>`<input data-f=${k} placeholder="${l}" value="${esc(f[k])}">`).join('')}${eqForm(f)}<div class=row><button class=pri data-act=sm>Guardar</button><button data-act=cx>Cancelar</button></div></div>`}
+ return `<div class=card><div class=bar><p class=big>${esc(a.nombre)}</p><button data-act=em>Editar</button></div>${fAl.slice(1).map(([k,l])=>a[k]?`<p><span class=mu>${l}:</span> ${esc(a[k])}</p>`:'').join('')}${eqShow(a.equipo)}${a.notas?`<h3>Notas del entrenador</h3><pre>${esc(a.notas)}</pre>`:''}</div>`}
 
 const BIBC=b=>S.bc!=='circuitos'?`<div class=card><b>${esc(b.titulo)}</b> <button class=x data-act=db data-id=${b.id}>✕</button><pre>${esc(b.desc)}</pre></div>`
  :`<div class=card><div class=bar><b>${esc(b.titulo)}</b><button class=x data-act=db data-id=${b.id}>✕</button></div><table class=tt><thead><tr><th>Nombre</th><th>Descripción</th><th>Tiempo / repeticiones</th></tr></thead><tbody>${(b.desc||'').split('\n').filter(x=>x.trim()).map(l=>{const m=/^(.*?)(?:\s\(([^()]*)\))?$/.exec(l.trim());const ix=m[1].indexOf(' — ');const nm=ix>=0?m[1].slice(0,ix):m[1],ds=ix>=0?m[1].slice(ix+3):'';return `<tr><td><b>${esc(nm)}</b></td><td>${esc(ds)}</td><td>${esc(m[2]||'')}</td></tr>`}).join('')}</tbody></table></div>`;
@@ -143,7 +155,7 @@ function vBib(){const l=S.bib.filter(b=>b.cat===S.bc);
  ${l.map(BIBC).join('')||'<p class=mu>Nada todavía en esta sección.</p>'}
  <div class="card f"><h3>Añadir a ${CATS[S.bc]}</h3><input data-f=titulo placeholder="Título" value="${esc(S.f.titulo)}"><textarea data-f=desc rows=4 placeholder="Descripción, series, repeticiones…">${esc(S.f.desc)}</textarea><button class=pri data-act=sb>Guardar</button></div>`}
 
-function render(force){const a=document.activeElement;if(!force&&a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#app').contains(a))return;
+function render(force){document.body.dataset.tab=S.tab;const a=document.activeElement;if(!force&&a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#app').contains(a))return;
  if(!sess){$('#app').innerHTML='<h1>🎯 Tiro con arco</h1>'+(CFG.SUPABASE_URL?vLogin():'<p class=warn>Falta configurar config.js (ver LEEME.md).</p>');return}
  const tabs=isCoach?[['inicio','Inicio'],['plan','Planificador'],['cal','Calendario'],['alumnos','Arqueros'],['bib','Biblioteca']]:[['inicio','Inicio'],['ficha','Mi ficha'],['plan','Planning'],['cal','Calendario']];
  const V={inicio:vInicio,plan:vPlan,cal:vCal,alumnos:vAlumnos,ficha:vFicha,bib:vBib};
@@ -156,7 +168,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='lo'){await sb.auth.signOut();return}
  else if(a==='em'){S.ed='mi';S.f={...S.alumnos[0]}}
  else if(a==='sm'){const f=S.f;if(!f.nombre){alert('Falta el nombre');return}
-  const{error}=await sb.from('alumnos').update({nombre:f.nombre,cat:f.cat||'',arco:f.arco||'',material:f.material||'',contacto:f.contacto||''}).eq('id',f.id);
+  const{error}=await sb.from('alumnos').update({nombre:f.nombre,cat:f.cat||'',arco:f.arco||'',equipo:f.equipo||{},contacto:f.contacto||''}).eq('id',f.id);
   if(error){alert('No se pudo guardar: '+error.message);return}S.ed=null;S.f={};await load()}
  else if(a==='up'||a==='dn'){const j=+b.dataset.j,to=a==='up'?j-1:j+1;if(to>=0&&to<(CL(k).items||[]).length)mover(k,j,to)}
 
@@ -172,7 +184,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='ea'){const x=S.alumnos.find(z=>z.id===id);S.ed='al';S.f={...x,_id:id}}
  else if(a==='pick'){S.f.uid=id;S.f.cuenta=b.dataset.n||'cuenta vinculada';if(!S.f.nombre)S.f.nombre=b.dataset.n||''}
  else if(a==='sa'){const f=S.f;if(!f.nombre){alert('Falta el nombre');return}const nid=f._id||(crypto.randomUUID?crypto.randomUUID():'a'+Date.now());
-  await W('alumnos',nid,{nombre:f.nombre,cat:f.cat,arco:f.arco,material:f.material,contacto:f.contacto,notas:f.notas,email:f.email});S.ed=null;S.f={}}
+  await W('alumnos',nid,{nombre:f.nombre,cat:f.cat,arco:f.arco,equipo:f.equipo||{},contacto:f.contacto,notas:f.notas,email:f.email});S.ed=null;S.f={}}
  else if(a==='da'){if(confirm('¿Borrar esta ficha?')){await Del('alumnos',S.f._id);S.ed=null;S.f={}}}
  else if(a==='bc'){S.bc=k;S.f={}}
  else if(a==='sb'){if(S.f.titulo){await W('biblioteca','b'+Date.now(),{cat:S.bc,titulo:S.f.titulo,desc:S.f.desc||''});S.f={}}}
@@ -185,6 +197,7 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.fi)save(t.dataset.fi,{fis:t.value});
  else if(t.dataset.nt)save(t.dataset.nt,{notas:t.value})});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.dataset.f]=t.value;
+ if(t.dataset.e){const[g,c]=t.dataset.e.split('.');S.f.equipo=S.f.equipo||{};S.f.equipo[g]={...(S.f.equipo[g]||{}),[c]:t.value}}
  if('q' in t.dataset&&user){clearTimeout(S.qt);S.qt=setTimeout(async()=>{try{const r=await user.search(t.value);
   $('#res').innerHTML=(r||[]).slice(0,5).map(h=>`<button data-act=pick data-id="${esc(h.id)}" data-n="${esc(h.name||h.displayName||'')}">${esc(h.name||h.displayName||h.id)}</button> `).join('')||'<p class=mu>Sin resultados</p>'}catch(x){}},300)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.new){document.querySelector(`[data-act=ad][data-k="${e.target.dataset.new}"]`).click()}});
