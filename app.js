@@ -9,14 +9,14 @@ const dd=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
 const NADA={f:'',sem:'',macro:'',meso:'',mic:'',fl:0,obj:''};
 const cw=()=>[...PLAN].reverse().find(p=>p.f<=iso(new Date()))||PLAN[0]||NADA;
 const now=new Date();
-const S={tab:'inicio',nw:1,alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
+const S={tab:'inicio',nw:1,coms:[],lm:'',alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
 let sb=null,sess=null,isCoach=false;
 const CL=k=>S.clases[k]||{};
 const $=s=>document.querySelector(s);
 const TB={clases:'clases',comps:'competiciones',alumnos:'alumnos',biblioteca:'biblioteca'};
 const toRow=(c,id,o)=>c==='clases'?{fecha:id,items:o.items||[],flechas:o.flechas||'',fis:o.fis||'',notas:o.notas||'',ses:o.ses||''}
  :c==='comps'?{id,nombre:o.nombre,fecha:o.fecha,fin:o.fin||null}
- :c==='alumnos'?{id,nombre:o.nombre,cat:o.cat||'',arco:o.arco||'',material:o.material||'',equipo:o.equipo||{},contacto:o.contacto||'',notas:o.notas||'',email:(o.email||'').trim().toLowerCase()||null}
+ :c==='alumnos'?{id,nombre:o.nombre,cat:o.cat||'',arco:o.arco||'',equipo:o.equipo||{},notas:o.notas||'',email:(o.email||'').trim().toLowerCase()||null}
  :{id,cat:o.cat,titulo:o.titulo,descr:o.desc||''};
 let lt;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,200)};
 const W=async(c,id,o)=>{const{error}=await sb.from(TB[c]).upsert(toRow(c,id,o));if(error){console.error(error);alert('No se pudo guardar: '+error.message)}else reload()};
@@ -44,6 +44,8 @@ function vPlan(){
    const tb=it.length?`<table class=tt><thead><tr><th>Series×fl.</th><th>Metros</th><th>Ejercicio</th></tr></thead><tbody>${it.map((x,q)=>{const p=PAR(x);return `<tr ${isCoach?`draggable="true" data-dk=${k} data-dj=${q}`:''}><td>${isCoach?'<span class=grip title="Arrastra para reordenar">⠿</span>':''}${p.ser?esc(p.ser)+'×'+esc(p.fl):''}</td><td>${esc(p.m)}</td><td>${esc(p.ex)}${isCoach?` <button class=x data-act=up data-k=${k} data-j=${q} title="Subir">▲</button><button class=x data-act=dn data-k=${k} data-j=${q} title="Bajar">▼</button><button class=x data-act=rm data-k=${k} data-j=${q}>✕</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class=mu>Sin ejercicios</p>';
    h+=`<div class=day7><h3>${D[i]} ${fm(k)}</h3>${c.ses?`<span class=tag>${esc(c.ses)}</span> `:''}${c.flechas?`<span class=tag>${esc(c.flechas)} flechas</span>`:''}${tb}${c.fis?`<p><span class=mu>Físico:</span> ${esc(c.fis)}</p>`:''}${isCoach?`<div class=row><input list=ej placeholder="Añadir ejercicio" data-new=${k}><button data-act=ad data-k=${k}>+</button></div><div class=row><input placeholder="Físico" value="${esc(c.fis||'')}" data-fi=${k}></div><div class=row><input type=number placeholder="Flechas" value="${esc(c.flechas||'')}" data-fl=${k}><input placeholder="Notas" value="${esc(c.notas||'')}" data-nt=${k}></div>`:(c.notas?`<p class=mu>${esc(c.notas)}</p>`:'')}</div>`}
   h+='</div>';
+  if(!isCoach&&S.alumnos[0]){const mio=S.coms.find(x=>x.alumno_id===S.alumnos[0].id&&x.semana===w.f);
+   h+=`<div class="card cmt"><b>Mi comentario · Semana ${w.sem}</b><textarea data-cm="${w.f}" rows=3 placeholder="Cómo han ido los entrenos, sensaciones, dudas…">${esc(mio?mio.texto:'')}</textarea><div class=row><button class=pri data-act=cm data-k="${w.f}">Guardar comentario</button></div></div>`}
  }
  const ej=[...new Set(S.bib.map(b=>b.titulo))];
  return h+`<datalist id=ej>${ej.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
@@ -65,18 +67,19 @@ function vCal(){const{y,m}=S.cal,f=new Date(y,m,1),off=(f.getDay()+6)%7,n=new Da
  ${isCoach?'<p class=mu>Toca un día para añadir una competición. Toca un día para añadir una competición.</p>':''}
  <h3>Competiciones</h3>${up.map(x=>`<div class=card>${fm(x.fecha,{day:'numeric',month:'long',year:'numeric'})}${x.fin?' – '+fm(x.fin,{day:'numeric',month:'long'}):''} · ${esc(x.nombre)}${isCoach?` <button class=x data-act=dc data-id=${x.id}>✕</button>`:''}</div>`).join('')||'<p class=mu>Aún no hay competiciones.</p>'}`}
 
-const fAl=[['nombre','Nombre'],['cat','Categoría'],['arco','Arco (tipo, libras…)'],['contacto','Contacto']];
+const fAl=[['nombre','Nombre'],['cat','Categoría']];
 const EQ=[['cuerpo','Cuerpo',[['tamano','Tamaño']]],['palas','Palas',[['libras','Libras'],['tamano','Tamaño']]],['cuerda','Cuerda',[['hilos','Hilos'],['material','Material']]],['flechas','Flechas',[['modelo','Modelo'],['spine','Spine']]]];
 const eqv=(e,g,c)=>esc((((e||{})[g])||{})[c]||'');
 const eqForm=f=>`<h3>Material</h3><div class=eqgrid>${EQ.map(([g,l,cs])=>`<div class=eqbox><b>${l}</b>${cs.map(([c,cl])=>`<label class=mu>${cl}</label><input data-e="${g}.${c}" value="${eqv(f.equipo,g,c)}">`).join('')}</div>`).join('')}</div>`;
+const comFicha=id=>{const l=S.coms.filter(x=>x.alumno_id===id).sort((a,b)=>b.semana.localeCompare(a.semana));return `<h3>Comentarios semanales</h3>${l.map(x=>`<div class="eqbox cmt"><b>${fm(x.semana,{day:'numeric',month:'short',year:'numeric'})}</b><p>${esc(x.texto)||'<span class=mu>(vacío)</span>'}</p></div>`).join('')||'<p class=mu>Todavía no hay comentarios.</p>'}`};
 const eqShow=e=>{const cajas=EQ.map(([g,l,cs])=>{const filas=cs.map(([c,cl])=>{const v=(((e||{})[g])||{})[c];return v?`<p><span class=mu>${cl}:</span> ${esc(v)}</p>`:''}).join('');return filas?`<div class=eqbox><b>${l}</b>${filas}</div>`:''}).join('');return cajas?`<h3>Material</h3><div class=eqgrid>${cajas}</div>`:''};
 function vAlumnos(){
  if(S.ed==='al'){const f=S.f;return `<div class="card f"><h3>${f._id?'Editar ficha':'Nueva ficha'}</h3>${fAl.map(([k,l])=>`<input data-f=${k} placeholder="${l}" value="${esc(f[k])}">`).join('')}
-  ${eqForm(f)}
+  ${eqForm(f)}${f._id?comFicha(f._id):''}
   <textarea data-f=notas rows=3 placeholder="Notas para el arquero">${esc(f.notas)}</textarea>
   <h3>Acceso del arquero</h3><p class=mu>Correo con el que se registrará. Verá su ficha y el planning en cuanto cree su cuenta.</p><input data-f=email type=email placeholder="Correo del arquero" value="${esc(f.email)}">
   <div class=row><button class=pri data-act=sa>Guardar</button><button data-act=cx>Cancelar</button>${f._id?'<button data-act=da class=warn>Borrar</button>':''}</div></div>`}
- return `<div class=bar><h3>Arqueros</h3><button class=pri data-act=na>+ Nuevo</button></div>`+(S.alumnos.map(a=>`<div class=card data-act=ea data-id=${a.id}><b>${esc(a.nombre)}</b> ${a.cat?`<span class=tag>${esc(a.cat)}</span>`:''}${a.user_id?' <span class=tag>registrado</span>':a.email?' <span class=tag>pendiente de registro</span>':''}<p class=mu>${esc(a.arco)}</p></div>`).join('')||'<p class=mu>Aún no hay fichas.</p>')}
+ return `<div class=bar><h3>Arqueros</h3><button class=pri data-act=na>+ Nuevo</button></div>`+(S.alumnos.map(a=>`<div class=card data-act=ea data-id=${a.id}><b>${esc(a.nombre)}</b> ${a.cat?`<span class=tag>${esc(a.cat)}</span>`:''}${a.user_id?' <span class=tag>registrado</span>':a.email?' <span class=tag>pendiente de registro</span>':''}</div>`).join('')||'<p class=mu>Aún no hay fichas.</p>')}
 
 function vFicha(){const a=S.alumnos[0];if(!a)return '<div class=card><p class=mu>Todavía no tienes ficha. Pídele a tu entrenador que la cree con tu correo.</p></div>';
  if(S.ed==='mi'){const f=S.f;return `<div class="card f"><h3>Editar mi ficha</h3>${fAl.map(([k,l])=>`<input data-f=${k} placeholder="${l}" value="${esc(f[k])}">`).join('')}${eqForm(f)}<div class=row><button class=pri data-act=sm>Guardar</button><button data-act=cx>Cancelar</button></div></div>`}
@@ -95,15 +98,16 @@ function render(force){document.body.dataset.tab=S.tab;const a=document.activeEl
  const V={inicio:vInicio,plan:vPlan,cal:vCal,alumnos:vAlumnos,ficha:vFicha,bib:vBib};
  $('#app').innerHTML=`<div class=bar><h1>🎯 Tiro con arco · ${isCoach?'Panel del entrenador':'Mi espacio'}</h1><button data-act=lo>Salir</button></div><nav>${tabs.map(([k,v])=>`<button class="${k===S.tab?'on':''}" data-act=tab data-k=${k}>${v}</button>`).join('')}</nav>${(V[S.tab]||vInicio)()}`}
 
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,k=b.dataset.k,id=b.dataset.id;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;const a=b.dataset.act,k=b.dataset.k,id=b.dataset.id;
  if(a==='tab'){S.tab=k;S.ed=null;S.nc=null;S.f={}}
- else if(a==='li'){const{error}=await sb.auth.signInWithPassword({email:(S.f.em||'').trim(),password:S.f.pw||''});if(error){$('#lm').textContent=error.message}return}
- else if(a==='su'){const{data,error}=await sb.auth.signUp({email:(S.f.em||'').trim(),password:S.f.pw||''});$('#lm').textContent=error?error.message:(data.session?'':'Cuenta creada. Revisa tu correo para confirmarla y luego pulsa Entrar.');return}
+ else if(a==='li'){const{error}=await sb.auth.signInWithPassword({email:(S.f.em||'').trim(),password:S.f.pw||''});if(error){S.lm=msgAuth(error.message);render(true)}return}
+ else if(a==='su'){const{data,error}=await sb.auth.signUp({email:(S.f.em||'').trim(),password:S.f.pw||''});S.lm=error?msgAuth(error.message):(data.session?'':'Cuenta creada. Revisa tu correo para confirmarla y luego pulsa Entrar.');render(true);return}
  else if(a==='lo'){await sb.auth.signOut();return}
  else if(a==='em'){S.ed='mi';S.f={...S.alumnos[0]}}
  else if(a==='sm'){const f=S.f;if(!f.nombre){alert('Falta el nombre');return}
-  const{error}=await sb.from('alumnos').update({nombre:f.nombre,cat:f.cat||'',arco:f.arco||'',equipo:f.equipo||{},contacto:f.contacto||''}).eq('id',f.id);
+  const{error}=await sb.from('alumnos').update({nombre:f.nombre,cat:f.cat||'',equipo:f.equipo||{}}).eq('id',f.id);
   if(error){alert('No se pudo guardar: '+error.message);return}S.ed=null;S.f={};await load()}
+ else if(a==='cm'){const ta=document.querySelector(`[data-cm="${k}"]`),me=S.alumnos[0];if(!ta||!me)return;const{error}=await sb.from('comentarios').upsert({alumno_id:me.id,semana:k,texto:ta.value.trim(),updated_at:new Date().toISOString()},{onConflict:'alumno_id,semana'});if(error){alert('No se pudo guardar: '+error.message);return}await load();return}
  else if(a==='up'||a==='dn'){const j=+b.dataset.j,to=a==='up'?j-1:j+1;if(to>=0&&to<(CL(k).items||[]).length)mover(k,j,to)}
 
  else if(a==='rm'){const it=[...(CL(k).items||[])];it.splice(+b.dataset.j,1);save(k,{items:it})}
@@ -118,7 +122,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='ea'){const x=S.alumnos.find(z=>z.id===id);S.ed='al';S.f={...x,_id:id}}
  else if(a==='pick'){S.f.uid=id;S.f.cuenta=b.dataset.n||'cuenta vinculada';if(!S.f.nombre)S.f.nombre=b.dataset.n||''}
  else if(a==='sa'){const f=S.f;if(!f.nombre){alert('Falta el nombre');return}const nid=f._id||(crypto.randomUUID?crypto.randomUUID():'a'+Date.now());
-  await W('alumnos',nid,{nombre:f.nombre,cat:f.cat,arco:f.arco,equipo:f.equipo||{},contacto:f.contacto,notas:f.notas,email:f.email});S.ed=null;S.f={}}
+  await W('alumnos',nid,{nombre:f.nombre,cat:f.cat,equipo:f.equipo||{},notas:f.notas,email:f.email});S.ed=null;S.f={}}
  else if(a==='da'){if(confirm('¿Borrar esta ficha?')){await Del('alumnos',S.f._id);S.ed=null;S.f={}}}
  else if(a==='bc'){S.bc=k;S.f={}}
  else if(a==='sb'){if(S.f.titulo){await W('biblioteca','b'+Date.now(),{cat:S.bc,titulo:S.f.titulo,desc:S.f.desc||''});S.f={}}}
@@ -134,16 +138,19 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.data
  if(t.dataset.e){const[g,c]=t.dataset.e.split('.');S.f.equipo=S.f.equipo||{};S.f.equipo[g]={...(S.f.equipo[g]||{}),[c]:t.value}}
  if('q' in t.dataset&&user){clearTimeout(S.qt);S.qt=setTimeout(async()=>{try{const r=await user.search(t.value);
   $('#res').innerHTML=(r||[]).slice(0,5).map(h=>`<button data-act=pick data-id="${esc(h.id)}" data-n="${esc(h.name||h.displayName||'')}">${esc(h.name||h.displayName||h.id)}</button> `).join('')||'<p class=mu>Sin resultados</p>'}catch(x){}},300)}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.new){document.querySelector(`[data-act=ad][data-k="${e.target.dataset.new}"]`).click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!sess&&(e.target.dataset.f==='em'||e.target.dataset.f==='pw')){e.preventDefault();const bt=document.querySelector('[data-act=li]');if(bt)bt.click();return}
+ if(e.key==='Enter'&&e.target.dataset.new){document.querySelector(`[data-act=ad][data-k="${e.target.dataset.new}"]`).click()}});
 
 const CFG=window.APP_CONFIG||{};
 async function load(){if(!sess)return;const q=x=>sb.from(x).select('*');
- const[a,c,cl,sm]=await Promise.all([q('alumnos').order('nombre'),q('competiciones'),q('clases'),q('semanas').order('f')]);
+ const[a,c,cl,sm,cm]=await Promise.all([q('alumnos').order('nombre'),q('competiciones'),q('clases'),q('semanas').order('f'),q('comentarios')]);
+ S.coms=cm.data||[];
  PLAN=sm.data||[];if(!S.wkSet)S.wk=Math.max(0,PLAN.indexOf(cw()));
  S.alumnos=a.data||[];S.comps=c.data||[];S.clases={};(cl.data||[]).forEach(x=>{S.clases[x.fecha]={items:x.items||[],flechas:x.flechas,fis:x.fis,notas:x.notas,ses:x.ses}});
  if(isCoach){const b=await q('biblioteca');S.bib=(b.data||[]).map(x=>({...x,desc:x.descr}))}
  render()}
-function vLogin(){return `<div class="card f"><h3>Entrar o crear cuenta</h3><input data-f=em type=email placeholder="Correo"><input data-f=pw type=password placeholder="Contraseña (mín. 6 caracteres)"><div class=row><button class=pri data-act=li>Entrar</button><button data-act=su>Crear cuenta</button></div><p class=mu id=lm></p></div>`}
+function msgAuth(m){m=String(m||'');if(/invalid login/i.test(m))return 'Correo o contraseña incorrectos.';if(/not confirmed/i.test(m))return 'Tienes que confirmar tu correo antes de entrar. Revisa tu bandeja de entrada.';if(/at least 6/i.test(m))return 'La contraseña debe tener al menos 6 caracteres.';if(/already registered|already been registered/i.test(m))return 'Ya existe una cuenta con ese correo. Pulsa Entrar.';if(/valid email|invalid.*email/i.test(m))return 'Escribe un correo válido.';return 'No se pudo entrar: '+m}
+function vLogin(){return `<div class="card f"><h3>Entrar o crear cuenta</h3><input data-f=em type=email placeholder="Correo" value="${esc(S.f.em||'')}"><input data-f=pw type=password placeholder="Contraseña (mín. 6 caracteres)"><div class=row><button class=pri data-act=li>Entrar</button><button data-act=su>Crear cuenta</button></div>${S.lm?`<p class=warn role=alert>${esc(S.lm)}</p>`:''}</div>`}
 async function start(){if(!sess){isCoach=false;S.alumnos=[];S.comps=[];S.clases={};S.bib=[];S.tab='inicio';render(true);return}
  const{data}=await sb.from('perfiles').select('rol').eq('id',sess.user.id).maybeSingle();
  isCoach=!!data&&data.rol==='entrenador';await load();render(true)}
