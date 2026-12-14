@@ -1,5 +1,7 @@
 let PLAN=[];
-let ALL={semanas:[],comps:[],temps:[]};
+let ALL={semanas:[],comps:[],temps:[],alum:[],coms:[]};
+let REALCOACH=false;
+function aplicarVista(){isCoach=REALCOACH&&!S.verComo;S.alumnos=S.verComo?ALL.alum.filter(x=>x.id===S.verComo):ALL.alum;S.coms=S.verComo?ALL.coms.filter(x=>x.alumno_id===S.verComo):ALL.coms}
 const D=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],CATS={circuitos:'Circuitos',fuerza:'Fuerza',variab:'Variabilidad',mental:'Trabajo mental',estres:'Estrés en competición'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -10,7 +12,7 @@ const dd=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
 const NADA={f:'',sem:'',macro:'',meso:'',mic:'',fl:0,obj:''};
 const cw=()=>[...PLAN].reverse().find(p=>p.f<=iso(new Date()))||PLAN[0]||NADA;
 const now=new Date();
-const S={tab:'inicio',nw:1,coms:[],vista:'semana',temp:null,T:null,lm:'',lmOk:false,modo:'login',alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
+const S={tab:'inicio',nw:1,coms:[],vista:'semana',temp:null,T:null,verComo:null,tf:{nombre:'',inicio:'',fin:'',activar:true},tform:false,lm:'',lmOk:false,modo:'login',alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
 let sb=null,sess=null,isCoach=false;
 const CL=k=>S.clases[k]||{};
 const $=s=>document.querySelector(s);
@@ -30,14 +32,19 @@ function vInicio(){const t=iso(new Date()),w=cw(),cl=CL(t);
  <div class=card><h3>Próxima competición</h3>${nx?`<p class=big>${esc(nx.nombre)}</p><p class=mu>${fm(nx.fecha,{day:'numeric',month:'long'})} · en ${dd(nx.fecha,t)} días</p>`:'<p class=mu>Sin competiciones en el calendario.</p>'}</div>
  <div class=card><h3>Semana ${w.sem}</h3><p class=big>${esc(w.meso)||'Sin ciclo definido'}</p><p class=mu>${esc(w.mic)}${w.macro?' · '+esc(w.macro):''}${w.fl?' · '+w.fl+' flechas':''}</p>${w.obj?`<pre class=mu>${esc(w.obj)}</pre>`:''}</div>
  <div class=card><h3>Hoy</h3>${cl&&(cl.items||[]).length?'<ul>'+cl.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'<p class=mu>Sin ejercicios planificados.</p>'}</div>
- ${isCoach?`<div class=card><h3>Arqueros</h3><p class=big>${S.alumnos.length}</p></div>`:''}</div>`}
+ ${isCoach?temporadasCard():''}${isCoach?`<div class=card><h3>Arqueros</h3><p class=big>${S.alumnos.length}</p></div>`:''}</div>`}
 
+const CICLO_COL={'Asimilación':'#A4C2F4','Corrección técnica':'#B6D7A8','Automatización':'#FF0000','Competición':'#FFFF00','Ajuste':'#00FF00','Carga':'#6FA8DC','Impacto':'#FF0000','Pre-competición':'#FFE599'};
+const colCiclo=n=>CICLO_COL[n]||'#8c6d12';
+const txtCiclo=c=>{const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);return (r*299+g*587+b*114)/1000>150?'#111':'#fff'};
+const chip=(n,lab,vacio)=>n?`<span class=wb style="background:${colCiclo(n)};color:${txtCiclo(colCiclo(n))}">${lab}${esc(n)}</span>`:`<span class=wb2>${vacio}</span>`;
+const sty=n=>n?`style="background:${colCiclo(n)};color:${txtCiclo(colCiclo(n))}"`:'';
 const PAR=s=>{const m=/^(?:(.*?) — )?([\d.]+)×([\d.]+)(?: a ([\d.]+) m)?$/.exec(s);return m?{ex:m[1]||'',ser:m[2],fl:m[3],m:m[4]||''}:{ex:s,ser:'',fl:'',m:''}};
 function vAnio(){
  const ed=isCoach,meses={};PLAN.forEach(p=>{const k=p.f.slice(0,7);(meses[k]=meses[k]||[]).push(p)});
  const LM=[...new Set(PLAN.map(p=>p.meso).filter(Boolean))],LI=[...new Set(PLAN.map(p=>p.mic).filter(Boolean))];
- return `<datalist id=mesos>${LM.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id=mics>${LI.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`
- +Object.values(meses).map(ws=>`<div class=card><h3>${fm(ws[0].f,{month:'long',year:'numeric'})}</h3><table class=tt><thead><tr><th>Sem</th><th>Fecha</th><th>Mesociclo</th><th>Microciclo</th><th>Flechas</th></tr></thead><tbody>${ws.map(p=>`<tr><td>${p.sem}</td><td>${fm(p.f)}</td><td>${ed?`<input list=mesos value="${esc(p.meso)}" data-sw="${p.f}" data-sf=meso>`:esc(p.meso)}</td><td>${ed?`<input list=mics value="${esc(p.mic)}" data-sw="${p.f}" data-sf=mic>`:esc(p.mic)}</td><td>${ed?`<input type=number value="${p.fl||''}" data-sw="${p.f}" data-sf=fl>`:(p.fl||'')}</td></tr>`).join('')}</tbody></table></div>`).join('');
+ return `<div class=bar style="flex-wrap:wrap">${Object.keys(CICLO_COL).map(n=>chip(n,'',n)).join(' ')}</div><datalist id=mesos>${LM.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id=mics>${LI.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`
+ +Object.values(meses).map(ws=>`<div class=card><h3>${fm(ws[0].f,{month:'long',year:'numeric'})}</h3><table class=tt><thead><tr><th>Sem</th><th>Fecha</th><th>Mesociclo</th><th>Microciclo</th><th>Flechas</th></tr></thead><tbody>${ws.map(p=>`<tr><td>${p.sem}</td><td>${fm(p.f)}</td><td>${ed?`<input list=mesos value="${esc(p.meso)}" data-sw="${p.f}" data-sf=meso ${sty(p.meso)}>`:esc(p.meso)}</td><td>${ed?`<input list=mics value="${esc(p.mic)}" data-sw="${p.f}" data-sf=mic ${sty(p.mic)}>`:esc(p.mic)}</td><td>${ed?`<input type=number value="${p.fl||''}" data-sw="${p.f}" data-sf=fl>`:(p.fl||'')}</td></tr>`).join('')}</tbody></table></div>`).join('');
 }
 function vPlan(){
  const tog=`<div class=bar><div class=row><button class="${S.vista!=='anio'?'on':''}" data-act=vista data-k=semana>Semanas</button><button class="${S.vista==='anio'?'on':''}" data-act=vista data-k=anio>Año (sep–ago)</button></div></div>`;
@@ -47,7 +54,7 @@ function vPlan(){
  <p class="mu hint">Desliza a los lados para ver toda la semana →</p>`;
  for(let j=0;j<n&&S.wk+j<PLAN.length;j++){
   const w=PLAN[S.wk+j],s=pd(w.f),comps=S.comps.filter(c=>c.fecha<=iso(add(s,6))&&(c.fin||c.fecha)>=w.f);
-  h+=`<div class=wbar style="margin-top:14px"><b>Semana ${w.sem} · ${fm(w.f,{day:'numeric',month:'long'})}</b>${w.meso?` <span class=wb style="background:${COL[L.indexOf(w.meso)%COL.length]}">${esc(w.meso)}</span>`:''}<span class=wb2>Microciclo: <b>${esc(w.mic)||'—'}</b></span>${w.fl?`<span class=tag>${w.fl} flechas</span>`:''}${comps.map(c=>`<span class=tag>${esc(c.nombre)}</span>`).join('')}</div>`;
+  h+=`<div class=wbar style="margin-top:14px"><b>Semana ${w.sem} · ${fm(w.f,{day:'numeric',month:'long'})}</b>${chip(w.meso,'Mesociclo: ','Sin mesociclo')}${chip(w.mic,'Microciclo: ','Sin microciclo')}${w.fl?`<span class=tag>${w.fl} flechas</span>`:''}${comps.map(c=>`<span class=tag>${esc(c.nombre)}</span>`).join('')}</div>`;
   h+='<div class=week>';
   for(let i=0;i<7;i++){const k=iso(add(s,i)),c=CL(k),it=c.items||[];
    const tb=it.length?`<table class=tt><thead><tr><th>Series×fl.</th><th>Metros</th><th>Ejercicio</th></tr></thead><tbody>${it.map((x,q)=>{const p=PAR(x);return `<tr ${isCoach?`draggable="true" data-dk=${k} data-dj=${q}`:''}><td>${isCoach?'<span class=grip title="Arrastra para reordenar">⠿</span>':''}${p.ser?esc(p.ser)+'×'+esc(p.fl):''}</td><td>${esc(p.m)}</td><td>${esc(p.ex)}${isCoach?` <button class=x data-act=up data-k=${k} data-j=${q} title="Subir">▲</button><button class=x data-act=dn data-k=${k} data-j=${q} title="Bajar">▼</button><button class=x data-act=rm data-k=${k} data-j=${q}>✕</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class=mu>Sin ejercicios</p>';
@@ -64,7 +71,7 @@ function vCal(){const{y,m}=S.cal,f=new Date(y,m,1),off=(f.getDay()+6)%7,n=new Da
  const mesos=[...new Set(PLAN.map(p=>p.meso).filter(Boolean))],COL=['#1f6f4a','#2f5fa8','#8a4fb0','#b4441f','#0f7c86','#8c6d12'];
  const rows=Math.ceil((off+n)/7),t0=new Date(y,m,1-off);
  for(let r=0;r<rows;r++){const ms=add(t0,r*7),wp=wkOf(iso(ms));
-  if(wp&&(wp.meso||wp.mic))c+=`<div class=wbar><span class=wb style="background:${COL[mesos.indexOf(wp.meso)%COL.length]}">${esc(wp.meso)||'Sin mesociclo'}</span><span class=wb2>Microciclo: <b>${esc(wp.mic)||'—'}</b></span></div>`;
+  if(wp&&(wp.meso||wp.mic))c+=`<div class=wbar>${chip(wp.meso,'Mesociclo: ','Sin mesociclo')}${chip(wp.mic,'Microciclo: ','Sin microciclo')}</div>`;
   for(let i=0;i<7;i++){const dt=add(ms,i);if(dt.getMonth()!==m){c+='<div class="day out"></div>';continue}
    const k=iso(dt),cs=S.comps.filter(x=>x.fecha<=k&&(x.fin||x.fecha)>=k);
    c+=`<div class="day ${k===t?'today':''}" ${isCoach?`data-act=nc data-k=${k}`:''}><b class=n>${dt.getDate()}</b>${cs.map(x=>`<i class=cp>${esc(x.nombre)}</i>`).join('')}</div>`}}
@@ -106,7 +113,7 @@ function render(force){document.body.dataset.tab=S.tab;const a=document.activeEl
  if(!sess){$('#app').innerHTML='<h1>🎯 Tiro con arco</h1>'+(CFG.SUPABASE_URL?vLogin():'<p class=warn>Falta configurar config.js (ver LEEME.md).</p>');return}
  const tabs=isCoach?[['inicio','Inicio'],['plan','Planificador'],['cal','Calendario'],['alumnos','Arqueros'],['bib','Biblioteca']]:[['inicio','Inicio'],['ficha','Mi ficha'],['plan','Planning'],['cal','Calendario']];
  const V={inicio:vInicio,plan:vPlan,cal:vCal,alumnos:vAlumnos,ficha:vFicha,bib:vBib};
- $('#app').innerHTML=`<div class=bar><h1>🎯 Tiro con arco · ${isCoach?'Panel del entrenador':'Mi espacio'}</h1><div class=row>${ALL.temps.length?`<select data-tmp title="Temporada">${ALL.temps.map(x=>`<option value="${esc(x.id)}" ${x.id===S.temp?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`:''}<button data-act=lo>Salir</button></div></div><nav>${tabs.map(([k,v])=>`<button class="${k===S.tab?'on':''}" data-act=tab data-k=${k}>${v}</button>`).join('')}</nav>${(V[S.tab]||vInicio)()}`}
+ $('#app').innerHTML=`<div class=bar><h1>🎯 Tiro con arco · ${isCoach?'Panel del entrenador':'Mi espacio'}</h1><div class=row>${REALCOACH?`<select data-vercomo title="Ver como arquero"><option value="">Vista entrenador</option>${ALL.alum.map(x=>`<option value="${esc(x.id)}" ${S.verComo===x.id?'selected':''}>Ver como: ${esc(x.nombre)}</option>`).join('')}</select>`:''}${ALL.temps.length?`<select data-tmp title="Temporada">${ALL.temps.map(x=>`<option value="${esc(x.id)}" ${x.id===S.temp?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`:''}<button data-act=lo>Salir</button></div></div><nav>${tabs.map(([k,v])=>`<button class="${k===S.tab?'on':''}" data-act=tab data-k=${k}>${v}</button>`).join('')}</nav>${(V[S.tab]||vInicio)()}`}
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;const a=b.dataset.act,k=b.dataset.k,id=b.dataset.id;
  if(a==='tab'){S.tab=k;S.ed=null;S.nc=null;S.f={}}
@@ -125,6 +132,20 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   const{error}=await sb.from('alumnos').update({nombre:f.nombre,cat:f.cat||'',equipo:f.equipo||{}}).eq('id',f.id);
   if(error){alert('No se pudo guardar: '+error.message);return}S.ed=null;S.f={};await load()}
  else if(a==='cm'){const ta=document.querySelector(`[data-cm="${k}"]`),me=S.alumnos[0];if(!ta||!me)return;const{error}=await sb.from('comentarios').upsert({alumno_id:me.id,semana:k,texto:ta.value.trim(),updated_at:new Date().toISOString()},{onConflict:'alumno_id,semana'});if(error){alert('No se pudo guardar: '+error.message);return}await load();return}
+ else if(a==='tnew'){const h=new Date(),y=h.getMonth()>=8?h.getFullYear()+1:h.getFullYear();S.tf={nombre:`Temporada ${y}-${String(y+1).slice(2)}`,inicio:`${y}-09-01`,fin:`${y+1}-08-31`,activar:true};S.tform=true}
+ else if(a==='tcancel'){S.tform=false}
+ else if(a==='tcrear'){const f=S.tf;
+  const id=(f.inicio||'').slice(0,4)+'-'+String(+(f.inicio||'0000').slice(0,4)+1).slice(2);
+  const err=!f.nombre.trim()?'Pon un nombre a la temporada.':!f.inicio||!f.fin?'Indica las dos fechas.':f.fin<=f.inicio?'La fecha de fin debe ser posterior a la de inicio.':ALL.temps.some(x=>x.id===id)?`Ya existe una temporada ${id}.`:null;
+  if(err){alert(err);return}
+  if(f.activar){const{error:e0}=await sb.from('temporadas').update({activa:false}).eq('activa',true);if(e0){alert('No se pudo crear: '+e0.message);return}}
+  const{error:e1}=await sb.from('temporadas').insert({id,nombre:f.nombre.trim(),inicio:f.inicio,fin:f.fin,activa:!!f.activar});
+  if(e1){alert('No se pudo crear: '+e1.message);return}
+  const filas=lunesEntre(f.inicio,f.fin).map(x=>({f:x.f,sem:x.sem,macro:'',meso:'',mic:'',fl:0,obj:''}));
+  const{error:e2}=await sb.from('semanas').upsert(filas,{onConflict:'f',ignoreDuplicates:true});
+  if(e2)alert('La temporada se creó, pero no las semanas: '+e2.message);
+  S.temp=id;S.vista='anio';S.tab='plan';S.tform=false;S.wkSet=false;await load();return}
+ else if(a==='tact'){await sb.from('temporadas').update({activa:false}).eq('activa',true);await sb.from('temporadas').update({activa:true}).eq('id',k);S.temp=k;S.wkSet=false;await load();return}
  else if(a==='vista'){S.vista=k}
  else if(a==='up'||a==='dn'){const j=+b.dataset.j,to=a==='up'?j-1:j+1;if(to>=0&&to<(CL(k).items||[]).length)mover(k,j,to)}
 
@@ -147,6 +168,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='db'){if(confirm('¿Borrar este ejercicio?'))Del('biblioteca',id)}
  render(true)});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.tfc!==undefined){S.tf.activar=t.checked;return}
+ if(t.dataset.vercomo!==undefined){S.verComo=t.value||null;aplicarVista();S.tab='inicio';render(true);return}
  if(t.dataset.tmp){S.temp=t.value;aplicarTemp(true);S.wkSet=false;render(true);return}
  if(t.dataset.act==='wk'){S.wk=+t.value;S.wkSet=true;render(true)}
  else if(t.dataset.act==='nw'){S.nw=+t.value;render(true)}
@@ -154,7 +177,7 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.fl)save(t.dataset.fl,{flechas:t.value});
  else if(t.dataset.fi)save(t.dataset.fi,{fis:t.value});
  else if(t.dataset.nt)save(t.dataset.nt,{notas:t.value})});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.dataset.f]=t.value;
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.dataset.f]=t.value;if(t.dataset.tf)S.tf[t.dataset.tf]=t.value;
  if(t.dataset.e){const[g,c]=t.dataset.e.split('.');S.f.equipo=S.f.equipo||{};S.f.equipo[g]={...(S.f.equipo[g]||{}),[c]:t.value}}
  if('q' in t.dataset&&user){clearTimeout(S.qt);S.qt=setTimeout(async()=>{try{const r=await user.search(t.value);
   $('#res').innerHTML=(r||[]).slice(0,5).map(h=>`<button data-act=pick data-id="${esc(h.id)}" data-n="${esc(h.name||h.displayName||'')}">${esc(h.name||h.displayName||h.id)}</button> `).join('')||'<p class=mu>Sin resultados</p>'}catch(x){}},300)}});
@@ -170,11 +193,17 @@ function aplicarTemp(cambio){
  S.comps=ALL.comps.filter(c=>!T||((c.fin||c.fecha)>=T.inicio&&c.fecha<=T.fin));
  if(cambio||!S.wkSet)S.wk=Math.max(0,PLAN.indexOf(cw()));
 }
+function lunesEntre(a,b){const out=[];let d=pd(a);while(d.getDay()!==1)d=add(d,1);let n=1;while(iso(d)<=b){out.push({f:iso(d),sem:n++});d=add(d,7)}return out}
+function temporadasCard(){
+ const lista=ALL.temps.map(x=>`<div class=eqbox><b>${esc(x.nombre)}</b> ${x.activa?'<span class=tag>activa</span>':''} ${x.id===S.temp?'<span class=tag>viendo</span>':''}<p class=mu>${fm(x.inicio,{day:'numeric',month:'short',year:'numeric'})} – ${fm(x.fin,{day:'numeric',month:'short',year:'numeric'})}</p>${x.id!==S.temp||!x.activa?`<div class=row>${x.activa?'':`<button data-act=tact data-k="${esc(x.id)}">Activar</button>`}</div>`:''}</div>`).join('')||'<p class=mu>No hay temporadas.</p>';
+ const f=S.tf;
+ const form=S.tform?`<div class="card f"><h3>Nueva temporada</h3><input data-tf=nombre placeholder="Nombre" value="${esc(f.nombre)}"><label class=mu>Empieza</label><input type=date data-tf=inicio value="${f.inicio}"><label class=mu>Termina</label><input type=date data-tf=fin value="${f.fin}"><label class=row><input type=checkbox data-tfc=activar ${f.activar?'checked':''} style="width:auto"> Activar al crear</label><p class=mu>Se crean automáticamente las semanas (lunes) entre las dos fechas, para que rellenes mesociclo y microciclo en la vista Año.</p><div class=row><button class=pri data-act=tcrear>Crear temporada</button><button data-act=tcancel>Cancelar</button></div></div>`:'<button class=pri data-act=tnew>+ Nueva temporada</button>';
+ return `<div class=card style="grid-column:1/-1"><h3>Temporadas</h3><div class=eqgrid>${lista}</div>${form}</div>`}
 async function load(){if(!sess)return;const q=x=>sb.from(x).select('*');
  const[a,c,cl,sm,cm,tm]=await Promise.all([q('alumnos').order('nombre'),q('competiciones'),q('clases'),q('semanas').order('f'),q('comentarios'),q('temporadas').order('inicio')]);
- S.coms=cm.data||[];
+ ALL.coms=cm.data||[];
  ALL.semanas=sm.data||[];ALL.comps=c.data||[];ALL.temps=tm.data||[];aplicarTemp(false);
- S.alumnos=a.data||[];S.clases={};(cl.data||[]).forEach(x=>{S.clases[x.fecha]={items:x.items||[],flechas:x.flechas,fis:x.fis,notas:x.notas,ses:x.ses}});
+ ALL.alum=a.data||[];aplicarVista();S.clases={};(cl.data||[]).forEach(x=>{S.clases[x.fecha]={items:x.items||[],flechas:x.flechas,fis:x.fis,notas:x.notas,ses:x.ses}});
  if(isCoach){const b=await q('biblioteca');S.bib=(b.data||[]).map(x=>({...x,desc:x.descr}))}
  render()}
 function msgAuth(m){m=String(m||'');if(/invalid login/i.test(m))return 'Correo o contraseña incorrectos.';if(/not confirmed/i.test(m))return 'Tienes que confirmar tu correo antes de entrar. Revisa tu bandeja de entrada.';if(/at least 6/i.test(m))return 'La contraseña debe tener al menos 6 caracteres.';if(/already registered|already been registered/i.test(m))return 'Ya existe una cuenta con ese correo. Pulsa Entrar.';if(/valid email|invalid.*email/i.test(m))return 'Escribe un correo válido.';return 'No se pudo entrar: '+m}
@@ -182,7 +211,7 @@ function vLogin(){return `<div class="card f"><h3>Entrar o crear cuenta</h3><inp
 function vNueva(){return `<div class="card f"><h3>Nueva contraseña</h3><p class=mu>Escribe la nueva contraseña de tu cuenta.</p><input data-f=pw type=password placeholder="Nueva contraseña (mín. 6 caracteres)"><input data-f=pw2 type=password placeholder="Repite la contraseña"><div class=row><button class=pri data-act=np>Guardar contraseña</button></div>${S.lm?`<p class=${S.lmOk?'mu':'warn'} role=alert>${esc(S.lm)}</p>`:''}</div>`}
 async function start(){if(!sess){isCoach=false;S.alumnos=[];S.comps=[];S.clases={};S.bib=[];S.tab='inicio';render(true);return}
  const{data}=await sb.from('perfiles').select('rol').eq('id',sess.user.id).maybeSingle();
- isCoach=!!data&&data.rol==='entrenador';await load();render(true)}
+ isCoach=!!data&&data.rol==='entrenador';REALCOACH=isCoach;await load();render(true)}
  async function saveSem(f,campo,v){const val=campo==='fl'?(parseInt(v,10)||0):String(v).trim();const{error}=await sb.from('semanas').update({[campo]:val}).eq('f',f);if(error){alert('No se pudo guardar: '+error.message);return}await load()}
 function mover(k,from,to){if(from===to)return;const it=[...(CL(k).items||[])];const[x]=it.splice(from,1);it.splice(to,0,x);save(k,{items:it})}
 let DRG=null;const rowOf=e=>e.target&&e.target.closest?e.target.closest('tr[data-dk]'):null;
