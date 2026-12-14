@@ -19,7 +19,7 @@ const $=s=>document.querySelector(s);
 const TB={clases:'clases',comps:'competiciones',alumnos:'alumnos',biblioteca:'biblioteca'};
 const toRow=(c,id,o)=>c==='clases'?{fecha:id,items:o.items||[],flechas:o.flechas||'',fis:o.fis||'',notas:o.notas||'',ses:o.ses||''}
  :c==='comps'?{id,nombre:o.nombre,fecha:o.fecha,fin:o.fin||null}
- :c==='alumnos'?{id,nombre:o.nombre,cat:o.cat||'',arco:o.arco||'',equipo:o.equipo||{},notas:o.notas||'',email:(o.email||'').trim().toLowerCase()||null}
+ :c==='alumnos'?{id,nombre:o.nombre,cat:o.cat||'',equipo:o.equipo||{},notas:o.notas||'',email:(o.email||'').trim().toLowerCase()||null}
  :{id,cat:o.cat,titulo:o.titulo,descr:o.desc||''};
 let lt;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,200)};
 const W=async(c,id,o)=>{const{error}=await sb.from(TB[c]).upsert(toRow(c,id,o));if(error){console.error(error);alert('No se pudo guardar: '+error.message)}else reload()};
