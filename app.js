@@ -9,7 +9,7 @@ const dd=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
 const NADA={f:'',sem:'',macro:'',meso:'',mic:'',fl:0,obj:''};
 const cw=()=>[...PLAN].reverse().find(p=>p.f<=iso(new Date()))||PLAN[0]||NADA;
 const now=new Date();
-const S={tab:'inicio',nw:1,coms:[],lm:'',alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
+const S={tab:'inicio',nw:1,coms:[],lm:'',lmOk:false,modo:'login',alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
 let sb=null,sess=null,isCoach=false;
 const CL=k=>S.clases[k]||{};
 const $=s=>document.querySelector(s);
@@ -93,6 +93,7 @@ function vBib(){const l=S.bib.filter(b=>b.cat===S.bc);
  <div class="card f"><h3>Añadir a ${CATS[S.bc]}</h3><input data-f=titulo placeholder="Título" value="${esc(S.f.titulo)}"><textarea data-f=desc rows=4 placeholder="Descripción, series, repeticiones…">${esc(S.f.desc)}</textarea><button class=pri data-act=sb>Guardar</button></div>`}
 
 function render(force){document.body.dataset.tab=S.tab;const a=document.activeElement;if(!force&&a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#app').contains(a))return;
+ if(S.modo==='nueva'){$('#app').innerHTML='<h1>🎯 Tiro con arco</h1>'+vNueva();return}
  if(!sess){$('#app').innerHTML='<h1>🎯 Tiro con arco</h1>'+(CFG.SUPABASE_URL?vLogin():'<p class=warn>Falta configurar config.js (ver LEEME.md).</p>');return}
  const tabs=isCoach?[['inicio','Inicio'],['plan','Planificador'],['cal','Calendario'],['alumnos','Arqueros'],['bib','Biblioteca']]:[['inicio','Inicio'],['ficha','Mi ficha'],['plan','Planning'],['cal','Calendario']];
  const V={inicio:vInicio,plan:vPlan,cal:vCal,alumnos:vAlumnos,ficha:vFicha,bib:vBib};
@@ -100,8 +101,15 @@ function render(force){document.body.dataset.tab=S.tab;const a=document.activeEl
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;const a=b.dataset.act,k=b.dataset.k,id=b.dataset.id;
  if(a==='tab'){S.tab=k;S.ed=null;S.nc=null;S.f={}}
- else if(a==='li'){const{error}=await sb.auth.signInWithPassword({email:(S.f.em||'').trim(),password:S.f.pw||''});if(error){S.lm=msgAuth(error.message);render(true)}return}
- else if(a==='su'){const{data,error}=await sb.auth.signUp({email:(S.f.em||'').trim(),password:S.f.pw||''});S.lm=error?msgAuth(error.message):(data.session?'':'Cuenta creada. Revisa tu correo para confirmarla y luego pulsa Entrar.');render(true);return}
+ else if(a==='li'){const{error}=await sb.auth.signInWithPassword({email:(S.f.em||'').trim(),password:S.f.pw||''});if(error){S.lm=msgAuth(error.message);S.lmOk=false;render(true)}return}
+ else if(a==='su'){const{data,error}=await sb.auth.signUp({email:(S.f.em||'').trim(),password:S.f.pw||''});S.lmOk=!error&&!data.session;S.lm=error?msgAuth(error.message):(data.session?'':'Cuenta creada. Revisa tu correo para confirmarla y luego pulsa Entrar.');render(true);return}
+ else if(a==='rec'){const em=(S.f.em||'').trim();if(!em){S.lm='Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste la contraseña?».';S.lmOk=false;render(true);return}
+  const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.href.split('#')[0]});S.lmOk=!error;S.lm=error?msgAuth(error.message):'Te hemos enviado un correo para cambiar la contraseña. Revisa también la carpeta de spam.';render(true);return}
+ else if(a==='np'){const p1=S.f.pw||'',p2=S.f.pw2||'';
+  if(p1.length<6){S.lm='La contraseña debe tener al menos 6 caracteres.';S.lmOk=false;render(true);return}
+  if(p1!==p2){S.lm='Las dos contraseñas no coinciden.';S.lmOk=false;render(true);return}
+  const{error}=await sb.auth.updateUser({password:p1});if(error){S.lm=msgAuth(error.message);S.lmOk=false;render(true);return}
+  S.modo='login';S.f={};S.lm='';await start();return}
  else if(a==='lo'){await sb.auth.signOut();return}
  else if(a==='em'){S.ed='mi';S.f={...S.alumnos[0]}}
  else if(a==='sm'){const f=S.f;if(!f.nombre){alert('Falta el nombre');return}
@@ -138,7 +146,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.data
  if(t.dataset.e){const[g,c]=t.dataset.e.split('.');S.f.equipo=S.f.equipo||{};S.f.equipo[g]={...(S.f.equipo[g]||{}),[c]:t.value}}
  if('q' in t.dataset&&user){clearTimeout(S.qt);S.qt=setTimeout(async()=>{try{const r=await user.search(t.value);
   $('#res').innerHTML=(r||[]).slice(0,5).map(h=>`<button data-act=pick data-id="${esc(h.id)}" data-n="${esc(h.name||h.displayName||'')}">${esc(h.name||h.displayName||h.id)}</button> `).join('')||'<p class=mu>Sin resultados</p>'}catch(x){}},300)}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!sess&&(e.target.dataset.f==='em'||e.target.dataset.f==='pw')){e.preventDefault();const bt=document.querySelector('[data-act=li]');if(bt)bt.click();return}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&S.modo==='nueva'){const bt=document.querySelector('[data-act=np]');if(bt){e.preventDefault();bt.click()}return}if(e.key==='Enter'&&!sess&&(e.target.dataset.f==='em'||e.target.dataset.f==='pw')){e.preventDefault();const bt=document.querySelector('[data-act=li]');if(bt)bt.click();return}
  if(e.key==='Enter'&&e.target.dataset.new){document.querySelector(`[data-act=ad][data-k="${e.target.dataset.new}"]`).click()}});
 
 const CFG=window.APP_CONFIG||{};
@@ -150,7 +158,8 @@ async function load(){if(!sess)return;const q=x=>sb.from(x).select('*');
  if(isCoach){const b=await q('biblioteca');S.bib=(b.data||[]).map(x=>({...x,desc:x.descr}))}
  render()}
 function msgAuth(m){m=String(m||'');if(/invalid login/i.test(m))return 'Correo o contraseña incorrectos.';if(/not confirmed/i.test(m))return 'Tienes que confirmar tu correo antes de entrar. Revisa tu bandeja de entrada.';if(/at least 6/i.test(m))return 'La contraseña debe tener al menos 6 caracteres.';if(/already registered|already been registered/i.test(m))return 'Ya existe una cuenta con ese correo. Pulsa Entrar.';if(/valid email|invalid.*email/i.test(m))return 'Escribe un correo válido.';return 'No se pudo entrar: '+m}
-function vLogin(){return `<div class="card f"><h3>Entrar o crear cuenta</h3><input data-f=em type=email placeholder="Correo" value="${esc(S.f.em||'')}"><input data-f=pw type=password placeholder="Contraseña (mín. 6 caracteres)"><div class=row><button class=pri data-act=li>Entrar</button><button data-act=su>Crear cuenta</button></div>${S.lm?`<p class=warn role=alert>${esc(S.lm)}</p>`:''}</div>`}
+function vLogin(){return `<div class="card f"><h3>Entrar o crear cuenta</h3><input data-f=em type=email placeholder="Correo" value="${esc(S.f.em||'')}"><input data-f=pw type=password placeholder="Contraseña (mín. 6 caracteres)"><div class=row><button class=pri data-act=li>Entrar</button><button data-act=su>Crear cuenta</button></div><p><button class=x data-act=rec>¿Olvidaste la contraseña?</button></p>${S.lm?`<p class=${S.lmOk?'mu':'warn'} role=alert>${esc(S.lm)}</p>`:''}</div>`}
+function vNueva(){return `<div class="card f"><h3>Nueva contraseña</h3><p class=mu>Escribe la nueva contraseña de tu cuenta.</p><input data-f=pw type=password placeholder="Nueva contraseña (mín. 6 caracteres)"><input data-f=pw2 type=password placeholder="Repite la contraseña"><div class=row><button class=pri data-act=np>Guardar contraseña</button></div>${S.lm?`<p class=${S.lmOk?'mu':'warn'} role=alert>${esc(S.lm)}</p>`:''}</div>`}
 async function start(){if(!sess){isCoach=false;S.alumnos=[];S.comps=[];S.clases={};S.bib=[];S.tab='inicio';render(true);return}
  const{data}=await sb.from('perfiles').select('rol').eq('id',sess.user.id).maybeSingle();
  isCoach=!!data&&data.rol==='entrenador';await load();render(true)}
@@ -162,4 +171,4 @@ document.addEventListener('drop',e=>{const r=rowOf(e);if(!r||!DRG||r.dataset.dk!
 document.addEventListener('dragend',()=>{DRG=null;document.querySelectorAll('tr.drg').forEach(x=>x.classList.remove('drg'))});
 (()=>{if(!CFG.SUPABASE_URL||!window.supabase){render(true);return}
  sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
- sb.auth.onAuthStateChange((ev,s)=>{sess=s;setTimeout(start,0)})})();
+ sb.auth.onAuthStateChange((ev,s)=>{sess=s;if(ev==='PASSWORD_RECOVERY'){S.modo='nueva';S.lm='';render(true);return}setTimeout(start,0)})})();
