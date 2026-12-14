@@ -1,4 +1,5 @@
 let PLAN=[];
+let ALL={semanas:[],comps:[],temps:[]};
 const D=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],CATS={circuitos:'Circuitos',fuerza:'Fuerza',variab:'Variabilidad',mental:'Trabajo mental',estres:'Estrés en competición'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -9,7 +10,7 @@ const dd=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
 const NADA={f:'',sem:'',macro:'',meso:'',mic:'',fl:0,obj:''};
 const cw=()=>[...PLAN].reverse().find(p=>p.f<=iso(new Date()))||PLAN[0]||NADA;
 const now=new Date();
-const S={tab:'inicio',nw:1,coms:[],lm:'',lmOk:false,modo:'login',alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
+const S={tab:'inicio',nw:1,coms:[],vista:'semana',temp:null,T:null,lm:'',lmOk:false,modo:'login',alumnos:[],comps:[],clases:{},bib:[],wk:0,wkSet:false,cal:{y:now.getFullYear(),m:now.getMonth()},bc:'circuitos',ed:null,f:{},nc:null};
 let sb=null,sess=null,isCoach=false;
 const CL=k=>S.clases[k]||{};
 const $=s=>document.querySelector(s);
@@ -32,9 +33,17 @@ function vInicio(){const t=iso(new Date()),w=cw(),cl=CL(t);
  ${isCoach?`<div class=card><h3>Arqueros</h3><p class=big>${S.alumnos.length}</p></div>`:''}</div>`}
 
 const PAR=s=>{const m=/^(?:(.*?) — )?([\d.]+)×([\d.]+)(?: a ([\d.]+) m)?$/.exec(s);return m?{ex:m[1]||'',ser:m[2],fl:m[3],m:m[4]||''}:{ex:s,ser:'',fl:'',m:''}};
+function vAnio(){
+ const ed=isCoach,meses={};PLAN.forEach(p=>{const k=p.f.slice(0,7);(meses[k]=meses[k]||[]).push(p)});
+ const LM=[...new Set(PLAN.map(p=>p.meso).filter(Boolean))],LI=[...new Set(PLAN.map(p=>p.mic).filter(Boolean))];
+ return `<datalist id=mesos>${LM.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id=mics>${LI.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`
+ +Object.values(meses).map(ws=>`<div class=card><h3>${fm(ws[0].f,{month:'long',year:'numeric'})}</h3><table class=tt><thead><tr><th>Sem</th><th>Fecha</th><th>Mesociclo</th><th>Microciclo</th><th>Flechas</th></tr></thead><tbody>${ws.map(p=>`<tr><td>${p.sem}</td><td>${fm(p.f)}</td><td>${ed?`<input list=mesos value="${esc(p.meso)}" data-sw="${p.f}" data-sf=meso>`:esc(p.meso)}</td><td>${ed?`<input list=mics value="${esc(p.mic)}" data-sw="${p.f}" data-sf=mic>`:esc(p.mic)}</td><td>${ed?`<input type=number value="${p.fl||''}" data-sw="${p.f}" data-sf=fl>`:(p.fl||'')}</td></tr>`).join('')}</tbody></table></div>`).join('');
+}
 function vPlan(){
+ const tog=`<div class=bar><div class=row><button class="${S.vista!=='anio'?'on':''}" data-act=vista data-k=semana>Semanas</button><button class="${S.vista==='anio'?'on':''}" data-act=vista data-k=anio>Año (sep–ago)</button></div></div>`;
+ if(S.vista==='anio')return tog+vAnio();
  const n=S.nw||1,base=PLAN[S.wk]||cw(),L=[...new Set(PLAN.map(p=>p.meso).filter(Boolean))],COL=['#1f6f4a','#2f5fa8','#8a4fb0','#b4441f','#0f7c86','#8c6d12'];
- let h=`<div class=bar><select data-act=wk>${PLAN.map((p,i)=>`<option value=${i} ${p.f===base.f?'selected':''}>Sem ${p.sem} · ${fm(p.f)}</option>`).join('')}</select><select data-act=nw>${[1,2,3].map(x=>`<option value=${x} ${x===n?'selected':''}>${x} ${x>1?'semanas':'semana'}</option>`).join('')}</select></div>
+ let h=tog+`<div class=bar><select data-act=wk>${PLAN.map((p,i)=>`<option value=${i} ${p.f===base.f?'selected':''}>Sem ${p.sem} · ${fm(p.f)}</option>`).join('')}</select><select data-act=nw>${[1,2,3].map(x=>`<option value=${x} ${x===n?'selected':''}>${x} ${x>1?'semanas':'semana'}</option>`).join('')}</select></div>
  <p class="mu hint">Desliza a los lados para ver toda la semana →</p>`;
  for(let j=0;j<n&&S.wk+j<PLAN.length;j++){
   const w=PLAN[S.wk+j],s=pd(w.f),comps=S.comps.filter(c=>c.fecha<=iso(add(s,6))&&(c.fin||c.fecha)>=w.f);
@@ -97,7 +106,7 @@ function render(force){document.body.dataset.tab=S.tab;const a=document.activeEl
  if(!sess){$('#app').innerHTML='<h1>🎯 Tiro con arco</h1>'+(CFG.SUPABASE_URL?vLogin():'<p class=warn>Falta configurar config.js (ver LEEME.md).</p>');return}
  const tabs=isCoach?[['inicio','Inicio'],['plan','Planificador'],['cal','Calendario'],['alumnos','Arqueros'],['bib','Biblioteca']]:[['inicio','Inicio'],['ficha','Mi ficha'],['plan','Planning'],['cal','Calendario']];
  const V={inicio:vInicio,plan:vPlan,cal:vCal,alumnos:vAlumnos,ficha:vFicha,bib:vBib};
- $('#app').innerHTML=`<div class=bar><h1>🎯 Tiro con arco · ${isCoach?'Panel del entrenador':'Mi espacio'}</h1><button data-act=lo>Salir</button></div><nav>${tabs.map(([k,v])=>`<button class="${k===S.tab?'on':''}" data-act=tab data-k=${k}>${v}</button>`).join('')}</nav>${(V[S.tab]||vInicio)()}`}
+ $('#app').innerHTML=`<div class=bar><h1>🎯 Tiro con arco · ${isCoach?'Panel del entrenador':'Mi espacio'}</h1><div class=row>${ALL.temps.length?`<select data-tmp title="Temporada">${ALL.temps.map(x=>`<option value="${esc(x.id)}" ${x.id===S.temp?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`:''}<button data-act=lo>Salir</button></div></div><nav>${tabs.map(([k,v])=>`<button class="${k===S.tab?'on':''}" data-act=tab data-k=${k}>${v}</button>`).join('')}</nav>${(V[S.tab]||vInicio)()}`}
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;const a=b.dataset.act,k=b.dataset.k,id=b.dataset.id;
  if(a==='tab'){S.tab=k;S.ed=null;S.nc=null;S.f={}}
@@ -116,6 +125,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   const{error}=await sb.from('alumnos').update({nombre:f.nombre,cat:f.cat||'',equipo:f.equipo||{}}).eq('id',f.id);
   if(error){alert('No se pudo guardar: '+error.message);return}S.ed=null;S.f={};await load()}
  else if(a==='cm'){const ta=document.querySelector(`[data-cm="${k}"]`),me=S.alumnos[0];if(!ta||!me)return;const{error}=await sb.from('comentarios').upsert({alumno_id:me.id,semana:k,texto:ta.value.trim(),updated_at:new Date().toISOString()},{onConflict:'alumno_id,semana'});if(error){alert('No se pudo guardar: '+error.message);return}await load();return}
+ else if(a==='vista'){S.vista=k}
  else if(a==='up'||a==='dn'){const j=+b.dataset.j,to=a==='up'?j-1:j+1;if(to>=0&&to<(CL(k).items||[]).length)mover(k,j,to)}
 
  else if(a==='rm'){const it=[...(CL(k).items||[])];it.splice(+b.dataset.j,1);save(k,{items:it})}
@@ -137,8 +147,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='db'){if(confirm('¿Borrar este ejercicio?'))Del('biblioteca',id)}
  render(true)});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.tmp){S.temp=t.value;aplicarTemp(true);S.wkSet=false;render(true);return}
  if(t.dataset.act==='wk'){S.wk=+t.value;S.wkSet=true;render(true)}
  else if(t.dataset.act==='nw'){S.nw=+t.value;render(true)}
+ else if(t.dataset.sf)saveSem(t.dataset.sw,t.dataset.sf,t.value);
  else if(t.dataset.fl)save(t.dataset.fl,{flechas:t.value});
  else if(t.dataset.fi)save(t.dataset.fi,{fis:t.value});
  else if(t.dataset.nt)save(t.dataset.nt,{notas:t.value})});
@@ -150,11 +162,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&S.modo==='nueva'){co
  if(e.key==='Enter'&&e.target.dataset.new){document.querySelector(`[data-act=ad][data-k="${e.target.dataset.new}"]`).click()}});
 
 const CFG=window.APP_CONFIG||{};
+function aplicarTemp(cambio){
+ const T=ALL.temps.find(x=>x.id===S.temp)||ALL.temps.find(x=>x.activa)||ALL.temps[0]||null;
+ S.T=T;S.temp=T?T.id:null;
+ const dentro=f=>!T||(f>=T.inicio&&f<=T.fin);
+ PLAN=ALL.semanas.filter(p=>dentro(p.f));
+ S.comps=ALL.comps.filter(c=>!T||((c.fin||c.fecha)>=T.inicio&&c.fecha<=T.fin));
+ if(cambio||!S.wkSet)S.wk=Math.max(0,PLAN.indexOf(cw()));
+}
 async function load(){if(!sess)return;const q=x=>sb.from(x).select('*');
- const[a,c,cl,sm,cm]=await Promise.all([q('alumnos').order('nombre'),q('competiciones'),q('clases'),q('semanas').order('f'),q('comentarios')]);
+ const[a,c,cl,sm,cm,tm]=await Promise.all([q('alumnos').order('nombre'),q('competiciones'),q('clases'),q('semanas').order('f'),q('comentarios'),q('temporadas').order('inicio')]);
  S.coms=cm.data||[];
- PLAN=sm.data||[];if(!S.wkSet)S.wk=Math.max(0,PLAN.indexOf(cw()));
- S.alumnos=a.data||[];S.comps=c.data||[];S.clases={};(cl.data||[]).forEach(x=>{S.clases[x.fecha]={items:x.items||[],flechas:x.flechas,fis:x.fis,notas:x.notas,ses:x.ses}});
+ ALL.semanas=sm.data||[];ALL.comps=c.data||[];ALL.temps=tm.data||[];aplicarTemp(false);
+ S.alumnos=a.data||[];S.clases={};(cl.data||[]).forEach(x=>{S.clases[x.fecha]={items:x.items||[],flechas:x.flechas,fis:x.fis,notas:x.notas,ses:x.ses}});
  if(isCoach){const b=await q('biblioteca');S.bib=(b.data||[]).map(x=>({...x,desc:x.descr}))}
  render()}
 function msgAuth(m){m=String(m||'');if(/invalid login/i.test(m))return 'Correo o contraseña incorrectos.';if(/not confirmed/i.test(m))return 'Tienes que confirmar tu correo antes de entrar. Revisa tu bandeja de entrada.';if(/at least 6/i.test(m))return 'La contraseña debe tener al menos 6 caracteres.';if(/already registered|already been registered/i.test(m))return 'Ya existe una cuenta con ese correo. Pulsa Entrar.';if(/valid email|invalid.*email/i.test(m))return 'Escribe un correo válido.';return 'No se pudo entrar: '+m}
@@ -163,7 +183,8 @@ function vNueva(){return `<div class="card f"><h3>Nueva contraseña</h3><p class
 async function start(){if(!sess){isCoach=false;S.alumnos=[];S.comps=[];S.clases={};S.bib=[];S.tab='inicio';render(true);return}
  const{data}=await sb.from('perfiles').select('rol').eq('id',sess.user.id).maybeSingle();
  isCoach=!!data&&data.rol==='entrenador';await load();render(true)}
- function mover(k,from,to){if(from===to)return;const it=[...(CL(k).items||[])];const[x]=it.splice(from,1);it.splice(to,0,x);save(k,{items:it})}
+ async function saveSem(f,campo,v){const val=campo==='fl'?(parseInt(v,10)||0):String(v).trim();const{error}=await sb.from('semanas').update({[campo]:val}).eq('f',f);if(error){alert('No se pudo guardar: '+error.message);return}await load()}
+function mover(k,from,to){if(from===to)return;const it=[...(CL(k).items||[])];const[x]=it.splice(from,1);it.splice(to,0,x);save(k,{items:it})}
 let DRG=null;const rowOf=e=>e.target&&e.target.closest?e.target.closest('tr[data-dk]'):null;
 document.addEventListener('dragstart',e=>{const r=rowOf(e);if(!r)return;DRG={k:r.dataset.dk,j:+r.dataset.dj};e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','ex')}catch(x){}r.classList.add('drg')});
 document.addEventListener('dragover',e=>{const r=rowOf(e);if(!r||!DRG||r.dataset.dk!==DRG.k)return;e.preventDefault();e.dataTransfer.dropEffect='move'});
