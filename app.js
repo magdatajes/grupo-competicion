@@ -55,13 +55,13 @@ function selWeeks(){return `<div class=bar><select data-act=wk><option value="">
 function compTags(w){const cs=ALL.comps.filter(c=>c.fecha<=iso(add(pd(w.f),6))&&(c.fin||c.fecha)>=w.f);return cs.map(c=>`<span class=tag>${esc(c.nombre)}</span>`).join('')}
 function weekHead(w){return `<div class=wbar style="margin-top:14px"><b>Semana ${w.sem} · ${fm(w.f,{day:'numeric',month:'long'})}</b>${chip(w.meso,'Mesociclo: ','Sin mesociclo','meso')}${chip(w.mic,'Microciclo: ','Sin microciclo','micro')}${compTags(w)}</div>`}
 function vDias(){
- let h=selWeeks();
+ let h=selWeeks()+'<div class=dias>';
  PLAN.forEach((w,j)=>{const s=pd(w.f);
   h+=`<div id="sem${j}">`+weekHead(w)+'<div class=week>';
   for(let i=0;i<7;i++){const k=iso(add(s,i)),c=CL(k),on=!!c.entreno;
    h+=`<div class=day7><h3>${D[i]} ${fm(k)}</h3><label class=row><input type=checkbox data-dent=${k} ${on?'checked':''} ${isCoach?'':'disabled'} style="width:auto"> Entreno</label>${on?`<label class=mu>Flechas ese día<input type=number min=0 data-dfl=${k} value="${esc(c.flechas||'')}" ${isCoach?'':'disabled'}></label>`:'<p class=mu>Día libre</p>'}</div>`}
   h+='</div></div>';});
- return h;
+ return h+'</div>';
 }
 function vPlanTab(){
  if(!isCoach)return vPlan();

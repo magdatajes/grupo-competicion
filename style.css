@@ -76,3 +76,12 @@ body[data-tab=plan] #app{max-width:none}
 .mcard .tt td{vertical-align:middle}
 .mcard select{padding:2px 4px;font-size:12px;width:100%;margin:0}
 .mcard .tt td:nth-child(2){white-space:nowrap}
+
+/* Pestaña Días: semanas seguidas y compactas */
+.dias .wbar{margin-top:6px !important;gap:4px;font-size:13px}
+.dias .week{grid-template-columns:repeat(7,minmax(150px,1fr));gap:6px;margin-bottom:6px;padding-bottom:2px}
+.dias .day7{padding:6px 8px;border-width:1px}
+.dias .day7 h3{font-size:13px;margin:0 0 4px;padding-bottom:2px;border-bottom-width:1px}
+.dias .day7 .row{margin:2px 0;font-size:13px}
+.dias .day7 label.mu{font-size:12px;display:block;margin:2px 0}
+.dias .day7 p{margin:2px 0}
