@@ -90,3 +90,13 @@ body[data-tab=plan] #app{max-width:none}
 .mrow{display:flex;gap:8px;align-items:stretch;padding:0 8px 0 0;overflow:hidden}
 .mes{writing-mode:vertical-rl;transform:rotate(180deg);background:var(--ac2);color:var(--ac);font-weight:600;font-size:13px;text-align:center;padding:8px 6px;min-width:30px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .mtab{flex:1;min-width:0;padding:8px 0}
+
+/* Semanas: columnas y filas con la misma medida en todos los meses */
+.mcard .tt{table-layout:fixed;width:100%}
+.mcard .tt th,.mcard .tt td{height:30px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+.mcard .tt td:nth-child(1),.mcard .tt th:nth-child(1){width:44px}
+.mcard .tt td:nth-child(2),.mcard .tt th:nth-child(2){width:84px}
+.mcard .tt td:nth-child(3),.mcard .tt th:nth-child(3),
+.mcard .tt td:nth-child(4),.mcard .tt th:nth-child(4){width:27%}
+.mcard .tt td:nth-child(5),.mcard .tt th:nth-child(5){width:auto}
+.mcard .tt select{height:24px;line-height:1}
