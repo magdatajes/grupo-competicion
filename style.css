@@ -66,3 +66,13 @@ body[data-tab=plan] #app{max-width:none}
 .tt input{width:100%;min-width:60px;padding:3px 5px;font-size:13px}
 .day7 label input[type=number]{width:80px;margin-left:6px}
 .day7 select{width:100%;margin-top:4px}
+
+/* Pestaña Semanas: meses en cuadrícula compacta, sin scroll */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px;align-items:start}
+.mcard{margin:0;padding:8px 10px}
+.mcard h3{margin:0 0 4px;font-size:14px}
+.mcard .tt{font-size:12px;margin:0}
+.mcard .tt th,.mcard .tt td{padding:2px 4px}
+.mcard .tt td{vertical-align:middle}
+.mcard select{padding:2px 4px;font-size:12px;width:100%;margin:0}
+.mcard .tt td:nth-child(2){white-space:nowrap}
