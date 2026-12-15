@@ -1,5 +1,5 @@
 let PLAN=[];
-let ALL={semanas:[],comps:[],temps:[],alum:[],coms:[]};
+let ALL={semanas:[],comps:[],temps:[],alum:[],coms:[],mesos:[],micros:[]};
 let REALCOACH=false;
 function aplicarVista(){isCoach=REALCOACH&&!S.verComo;S.alumnos=S.verComo?ALL.alum.filter(x=>x.id===S.verComo):ALL.alum;S.coms=S.verComo?ALL.coms.filter(x=>x.alumno_id===S.verComo):ALL.coms}
 const D=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],CATS={circuitos:'Circuitos',fuerza:'Fuerza',variab:'Variabilidad',mental:'Trabajo mental',estres:'Estrés en competición'};
@@ -34,23 +34,26 @@ function vInicio(){const t=iso(new Date()),w=cw(),cl=CL(t);
  <div class=card><h3>Hoy</h3>${cl&&(cl.items||[]).length?'<ul>'+cl.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'<p class=mu>Sin ejercicios planificados.</p>'}</div>
  ${isCoach?temporadasCard():''}${isCoach?`<div class=card><h3>Arqueros</h3><p class=big>${S.alumnos.length}</p></div>`:''}</div>`}
 
-const CICLO_COL={'Asimilación':'#A4C2F4','Corrección técnica':'#B6D7A8','Automatización':'#FF0000','Competición':'#FFFF00','Ajuste':'#00FF00','Carga':'#6FA8DC','Impacto':'#FF0000','Pre-competición':'#FFE599'};
-const colCiclo=n=>CICLO_COL[n]||'#8c6d12';
+const colCiclo=(n,tipo)=>{const x=(tipo==='meso'?ALL.mesos:ALL.micros).find(z=>z.nombre===n);return x?x.color:'#d9d9d9'};
+const ciclosDe=tipo=>tipo==='meso'?ALL.mesos:ALL.micros;
 const txtCiclo=c=>{const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);return (r*299+g*587+b*114)/1000>150?'#111':'#fff'};
-const chip=(n,lab,vacio)=>n?`<span class=wb style="background:${colCiclo(n)};color:${txtCiclo(colCiclo(n))}">${lab}${esc(n)}</span>`:`<span class=wb2>${vacio}</span>`;
-const sty=n=>n?`style="background:${colCiclo(n)};color:${txtCiclo(colCiclo(n))}"`:'';
+const chip=(n,lab,vacio,tipo)=>n?`<span class=wb style="background:${colCiclo(n,tipo)};color:${txtCiclo(colCiclo(n,tipo))}">${lab}${esc(n)}</span>`:`<span class=wb2>${vacio}</span>`;
+const sty=(n,tipo)=>n?`style="background:${colCiclo(n,tipo)};color:${txtCiclo(colCiclo(n,tipo))}"`:'';
 const PAR=s=>{const m=/^(?:(.*?) — )?([\d.]+)×([\d.]+)(?: a ([\d.]+) m)?$/.exec(s);return m?{ex:m[1]||'',ser:m[2],fl:m[3],m:m[4]||''}:{ex:s,ser:'',fl:'',m:''}};
+function colorEd(){
+ if(!isCoach)return '';
+ return `<details class=card><summary><b>Colores de mesociclos y microciclos</b></summary>${['meso','micro'].map(tp=>`<h3>${tp==='meso'?'Mesociclos':'Microciclos'}</h3><div class=row style="flex-wrap:wrap">${ciclosDe(tp).map(x=>`<label class=row><input type=color value="${x.color}" data-cc="${tp}|${esc(x.nombre)}" style="width:44px;padding:2px"> ${esc(x.nombre)}</label>`).join('')}</div>`).join('')}</details>`;
+}
 function vSemanas(){
  const ed=isCoach,meses={};PLAN.forEach(p=>{const k=p.f.slice(0,7);(meses[k]=meses[k]||[]).push(p)});
- const mesOpts=[...new Set([...Object.keys(CICLO_COL),...PLAN.map(p=>p.meso),...PLAN.map(p=>p.mic)].filter(Boolean))];
- const compOpts=[...new Set([...S.comps.map(c=>c.nombre),...PLAN.map(p=>p.comp)].filter(Boolean))];
- const selCiclo=(p,campo,val)=>ed?`<select data-sx=${campo} data-sw="${p.f}" ${sty(val)}><option value="">—</option>${mesOpts.map(o=>`<option value="${esc(o)}" ${o===val?'selected':''}>${esc(o)}</option>`).join('')}<option value="__o">＋ Otro…</option></select>`:esc(val);
+  const compOpts=[...new Set([...S.comps.map(c=>c.nombre),...PLAN.map(p=>p.comp)].filter(Boolean))];
+ const selCiclo=(p,campo,val)=>{const tipo=campo==='meso'?'meso':'micro';const ops=[...new Set([...ciclosDe(tipo).map(x=>x.nombre),...PLAN.map(x=>x[campo]).filter(Boolean)])];return ed?`<select data-sx=${campo} data-sw="${p.f}" ${sty(val,tipo)}><option value="">—</option>${ops.map(o=>`<option value="${esc(o)}" ${o===val?'selected':''}>${esc(o)}</option>`).join('')}<option value="__o">＋ Otro…</option></select>`:esc(val)};
  const compTxt=p=>compTags(p).replace(/<[^>]+>/g,' ').trim()||'—';
- return Object.values(meses).map(ws=>`<div class=card><h3>${fm(ws[0].f,{month:'long',year:'numeric'})}</h3><table class=tt><thead><tr><th>Sem</th><th>Fecha</th><th>Mesociclo</th><th>Microciclo</th><th>Competición (calendario)</th></tr></thead><tbody>${ws.map(p=>`<tr><td>${p.sem}</td><td>${fm(p.f)}</td><td>${selCiclo(p,'meso',p.meso)}</td><td>${selCiclo(p,'mic',p.mic)}</td><td>${compTxt(p)}</td></tr>`).join('')}</tbody></table></div>`).join('');
+ return Object.values(meses).map(ws=>`<div class=card><h3>${fm(ws[0].f,{month:'long',year:'numeric'})}</h3><table class=tt><thead><tr><th>Sem</th><th>Fecha</th><th>Mesociclo</th><th>Microciclo</th><th>Competición (calendario)</th></tr></thead><tbody>${ws.map(p=>`<tr><td>${p.sem}</td><td>${fm(p.f)}</td><td>${selCiclo(p,'meso',p.meso)}</td><td>${selCiclo(p,'mic',p.mic)}</td><td>${compTxt(p)}</td></tr>`).join('')}</tbody></table></div>`).join('')+colorEd();
 }
 function selWeeks(){return `<div class=bar><select data-act=wk><option value="">Ir a semana…</option>${PLAN.map((p,i)=>`<option value="${i}">Sem ${p.sem} · ${fm(p.f)}</option>`).join('')}</select></div>`}
 function compTags(w){const cs=ALL.comps.filter(c=>c.fecha<=iso(add(pd(w.f),6))&&(c.fin||c.fecha)>=w.f);return cs.map(c=>`<span class=tag>${esc(c.nombre)}</span>`).join('')}
-function weekHead(w){return `<div class=wbar style="margin-top:14px"><b>Semana ${w.sem} · ${fm(w.f,{day:'numeric',month:'long'})}</b>${chip(w.meso,'Mesociclo: ','Sin mesociclo')}${chip(w.mic,'Microciclo: ','Sin microciclo')}${compTags(w)}</div>`}
+function weekHead(w){return `<div class=wbar style="margin-top:14px"><b>Semana ${w.sem} · ${fm(w.f,{day:'numeric',month:'long'})}</b>${chip(w.meso,'Mesociclo: ','Sin mesociclo','meso')}${chip(w.mic,'Microciclo: ','Sin microciclo','micro')}${compTags(w)}</div>`}
 function vDias(){
  let h=selWeeks();
  PLAN.forEach((w,j)=>{const s=pd(w.f);
@@ -88,7 +91,7 @@ function vCal(){const{y,m}=S.cal,f=new Date(y,m,1),off=(f.getDay()+6)%7,n=new Da
  const wkOf=k=>PLAN.find(p=>dd(k,p.f)>=0&&dd(k,p.f)<7);
  for(let i=0;i<off;i++)c+='<div></div>';
  for(let d=1;d<=n;d++){const k=iso(new Date(y,m,d)),wp=wkOf(k),cs=ALL.comps.filter(x=>x.fecha<=k&&(x.fin||x.fecha)>=k);
-  const bg=wp&&wp.meso?colCiclo(wp.meso):'',fr=wp&&wp.mic?colCiclo(wp.mic):'';
+  const bg=wp&&wp.meso?colCiclo(wp.meso,'meso'):'',fr=wp&&wp.mic?colCiclo(wp.mic,'micro'):'';
   const st=(bg||fr)?`style="${bg?`background:${bg};color:${txtCiclo(bg)};`:''}${fr?`border-bottom:6px solid ${fr};`:''}"`:'';
   const tt=wp?`title="Mesociclo: ${esc(wp.meso)||'—'} · Microciclo: ${esc(wp.mic)||'—'}"`:'';
   c+=`<div class="day ${k===t?'today':''}" ${st} ${tt} ${isCoach?`data-act=nc data-k=${k}`:''}><b class=n>${d}</b>${cs.map(x=>`<i class=cp>${esc(x.nombre)}</i>`).join('')}</div>`}
@@ -186,8 +189,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='sb'){if(S.f.titulo){await W('biblioteca','b'+Date.now(),{cat:S.bc,titulo:S.f.titulo,desc:S.f.desc||''});S.f={}}}
  else if(a==='db'){if(confirm('¿Borrar este ejercicio?'))Del('biblioteca',id)}
  render(true)});
-document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.sx!==undefined){let v=t.value;if(v==='__o'){v=prompt(t.dataset.sx==='comp'?'Nombre de la competición':'Nombre nuevo','');if(!v||!v.trim()){render(true);return}}saveSem(t.dataset.sw,t.dataset.sx,v);return}
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.dataset.cc!==undefined){const[tp,nom]=t.dataset.cc.split('|');await sb.from(tp==='meso'?'mesociclos':'microciclos').update({color:t.value}).eq('nombre',nom);await load();return}
+ if(t.dataset.sx!==undefined){const campo=t.dataset.sx;let v=t.value;if(v==='__o'){v=prompt(campo==='comp'?'Nombre de la competición':'Nombre nuevo','');if(!v||!v.trim()){render(true);return}v=v.trim();if(campo!=='comp')await sb.from(campo==='meso'?'mesociclos':'microciclos').upsert({nombre:v,color:'#d9d9d9',orden:99},{onConflict:'nombre',ignoreDuplicates:true})}saveSem(t.dataset.sw,campo,v);return}
  if(t.dataset.pick!==undefined){let v=t.value;if(!v)return;if(v==='__o'){v=prompt('Nombre del ejercicio','');if(!v||!v.trim()){t.value='';return}}const k=t.dataset.pick;save(k,{items:[...(CL(k).items||[]),v.trim()]});return}
  if(t.dataset.dent!==undefined){save(t.dataset.dent,{entreno:t.checked});render(true);return}
  if(t.dataset.dfl!==undefined){save(t.dataset.dfl,{flechas:t.value});return}
@@ -223,9 +227,9 @@ function temporadasCard(){
  const form=S.tform?`<div class="card f"><h3>Nueva temporada</h3><input data-tf=nombre placeholder="Nombre" value="${esc(f.nombre)}"><label class=mu>Empieza</label><input type=date data-tf=inicio value="${f.inicio}"><label class=mu>Termina</label><input type=date data-tf=fin value="${f.fin}"><label class=row><input type=checkbox data-tfc=activar ${f.activar?'checked':''} style="width:auto"> Activar al crear</label><p class=mu>Se crean automáticamente las semanas (lunes) entre las dos fechas, para que rellenes mesociclo y microciclo en la vista Año.</p><div class=row><button class=pri data-act=tcrear>Crear temporada</button><button data-act=tcancel>Cancelar</button></div></div>`:'<button class=pri data-act=tnew>+ Nueva temporada</button>';
  return `<div class=card style="grid-column:1/-1"><h3>Temporadas</h3><div class=eqgrid>${lista}</div>${form}</div>`}
 async function load(){if(!sess)return;const q=x=>sb.from(x).select('*');
- const[a,c,cl,sm,cm,tm]=await Promise.all([q('alumnos').order('nombre'),q('competiciones'),q('clases'),q('semanas').order('f'),q('comentarios'),q('temporadas').order('inicio')]);
+ const[a,c,cl,sm,cm,tm,ct,cu]=await Promise.all([q('alumnos').order('nombre'),q('competiciones'),q('clases'),q('semanas').order('f'),q('comentarios'),q('temporadas').order('inicio'),q('mesociclos').order('orden'),q('microciclos').order('orden')]);
  ALL.coms=cm.data||[];
- ALL.semanas=sm.data||[];ALL.comps=c.data||[];ALL.temps=tm.data||[];aplicarTemp(false);
+ ALL.mesos=ct.data||[];ALL.micros=cu.data||[];ALL.semanas=sm.data||[];ALL.comps=c.data||[];ALL.temps=tm.data||[];aplicarTemp(false);
  ALL.alum=a.data||[];aplicarVista();S.clases={};(cl.data||[]).forEach(x=>{S.clases[x.fecha]={items:x.items||[],flechas:x.flechas,fis:x.fis,notas:x.notas,ses:x.ses,entreno:!!x.entreno}});
  if(isCoach){const b=await q('biblioteca');S.bib=(b.data||[]).map(x=>({...x,desc:x.descr}))}
  render()}
