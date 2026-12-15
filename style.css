@@ -85,3 +85,8 @@ body[data-tab=plan] #app{max-width:none}
 .dias .day7 .row{margin:2px 0;font-size:13px}
 .dias .day7 label.mu{font-size:12px;display:block;margin:2px 0}
 .dias .day7 p{margin:2px 0}
+
+/* Semanas: nombre del mes girado a la izquierda de cada tabla */
+.mrow{display:flex;gap:8px;align-items:stretch;padding:0 8px 0 0;overflow:hidden}
+.mes{writing-mode:vertical-rl;transform:rotate(180deg);background:var(--ac2);color:var(--ac);font-weight:600;font-size:13px;text-align:center;padding:8px 6px;min-width:30px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.mtab{flex:1;min-width:0;padding:8px 0}
